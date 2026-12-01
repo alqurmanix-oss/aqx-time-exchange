@@ -20,7 +20,10 @@ The public marketplace frontend is wired in source to the new isolated AQX Time 
 The member sign-in/session adapter is intentionally not implemented yet. It must use the exact AQX Identity security-check handoff, not direct email/password authentication or a parallel session.
 
 - [AQX Identity integration findings](docs/AQX-IDENTITY-INTEGRATION.md)
-- [Central service-session bridge design](docs/SERVICE-SESSION-BRIDGE-DESIGN.md)\n- [Central Identity member registry finding](docs/CENTRAL-IDENTITY-REGISTRY.md)\n- [Bridge API implementation checkpoint](docs/BRIDGE-API-IMPLEMENTATION.md)\n- [Central Identity registry migration draft](supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql)
+- [Central service-session bridge design](docs/SERVICE-SESSION-BRIDGE-DESIGN.md)
+- [Central Identity member registry finding](docs/CENTRAL-IDENTITY-REGISTRY.md)
+- [Bridge API implementation checkpoint](docs/BRIDGE-API-IMPLEMENTATION.md)
+- [Central Identity registry migration draft](supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql)
 - [Existing API contract and limitations](docs/API-CONTRACT.md)
 
 The bridge document is a technical design only. No cross-project secrets, database RPCs, Edge Function, callback registration, or production member actions have been deployed.
