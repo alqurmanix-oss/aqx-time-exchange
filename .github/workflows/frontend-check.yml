@@ -31,8 +31,11 @@ jobs:
       - name: Run frontend contract checks
         run: node scripts/verify-frontend.mjs
 
-      - name: Run central bridge scaffold checks
+      - name: Run central session bridge checks
         run: node scripts/verify-bridge.mjs
+
+      - name: Run database bridge draft checks
+        run: node scripts/verify-database-bridge.mjs
 
       - name: Protect root entrypoint and domain file
         if: github.event_name == 'pull_request'
