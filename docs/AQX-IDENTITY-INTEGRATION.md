@@ -34,3 +34,12 @@ A read-only lookup for origin `https://time.alqurmanix.com` returned no register
 ## Change boundary
 
 No AQX Identity Edge Function, authentication file, redirect-client registration, or central session setting was modified during this inspection. The Time Exchange root `index.html` and `CNAME` remain untouched.
+
+
+## Critical compatibility finding — member API authentication
+
+The active `aqx-engine` Time Exchange handler currently authenticates member routes with `Authorization: Bearer <AQX-Engine Supabase Auth access token>` and calls `db.auth.getUser(accessToken)` against the AQX-Engine Supabase project. The AQX Identity security handoff instead produces an opaque `service_session_token`, not an AQX-Engine Supabase Auth JWT.
+
+The existing public Identity endpoint `POST /v1/service/session/check` validates that opaque token and returns validity/expiry only. It does not issue an AQX-Engine Auth JWT or expose a user identity for use by the Time Exchange database. Therefore, the current member API cannot consume the central service-session token directly. Do not put the central Supabase access token into cross-origin browser storage, do not create a second AQX-Engine Auth account, and do not treat a successful token-check response as sufficient authorization for the member API.
+
+A supported bridge must be designed before member operations are enabled. It must preserve central identity as the only account authority, bind every request to the exact service origin and user, retain existing booking/ledger RLS and transactional guarantees, and avoid exposing service-role credentials or trusting a browser-supplied user ID. No such bridge has been implemented or deployed.
