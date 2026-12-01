@@ -43,6 +43,25 @@ assert.doesNotMatch(js, /service_role|sb_secret_/i);
 assert.doesNotMatch(html + js, /type="password"|signInWithPassword|\.signUp\(/i);
 assert.match(js, /sb_publishable_[A-Za-z0-9_-]+/);
 
+
+const dashboardHtml = read("app/dashboard.html");
+const dashboardCss = read("app/dashboard.css");
+const dashboardJs = read("app/dashboard.js");
+assert.match(dashboardHtml, /<html lang="ar" dir="rtl">/);
+assert.match(dashboardHtml, /id="dashboard-main"/);
+assert.match(dashboardHtml, /id="overview"/);
+for (const section of ["bookings", "offers", "ledger", "reviews", "membership"]) {
+  assert.ok(dashboardHtml.includes(`id="${section}"`), `Missing dashboard section: ${section}`);
+}
+assert.match(dashboardHtml, /رصيد الوقت المتاح/);
+assert.match(dashboardHtml, /لن نعرض أرصدة أو حجوزات افتراضية/);
+assert.match(dashboardHtml, /التبادل الأساسي/);
+assert.match(dashboardHtml, /لا يُشترى/);
+assert.match(dashboardCss, /@media\s*\(/);
+assert.match(dashboardCss, /:focus-visible/);
+assert.match(dashboardJs, /does not guess the AQX Identity/);
+assert.doesNotMatch(dashboardHtml + dashboardJs, /type="password"|signInWithPassword|\.signUp\(/i);
+
 console.log("AQX Time Exchange frontend checks passed.");
 
 assert.match(html, /id="membership"/);
