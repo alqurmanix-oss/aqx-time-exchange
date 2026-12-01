@@ -3,20 +3,27 @@
 ## Deployment boundary
 - Frontend origin: https://time.alqurmanix.com
 - Repository: alqurmanix-oss/aqx-time-exchange
-- Backend: existing Supabase project AQX-Engine (vuszqzgldbsscuxdfhdz), Edge Function aqx-engine v87.
+- Data project: AQX-Engine (vuszqzgldbsscuxdfhdz).
+- Existing engine: aqx-engine v88; unchanged by the new bridge work.
+- New isolated API source: `supabase/functions/aqx-time-exchange-api/index.ts` (staged only, not deployed).
 - The root index.html and CNAME are protected: do not edit, replace, rename, or delete them without separate explicit approval.
 - Do not create duplicate time-exchange tables, ledgers, booking engines, or identity systems.
 
-## Existing backend capabilities
-- GET /time-exchange/catalog — public active categories and offers.
-- GET /time-exchange/dashboard — authenticated member balance, bookings, offers, ledger.
-- POST /time-exchange/offers and POST /time-exchange/offers/{id}/status.
-- POST /time-exchange/bookings and POST /time-exchange/bookings/{id}/action.
-- POST /time-exchange/reviews and POST /time-exchange/disputes.
-- Admin-only GET /time-exchange/admin/disputes and POST /time-exchange/admin/disputes/{id}/resolve.
+## API boundary
 
-Base API URL:
-https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-engine
+The development frontend uses the isolated API base:
+`https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-time-exchange-api`
+
+- GET /catalog — public active categories and offers; omits provider/account UUIDs.
+- POST /session/check — validates the opaque AQX Identity service session and registers its central UUID in the internal member registry.
+- POST /member/dashboard — balance, bookings, offers, and ledger for the resolved member.
+- POST /member/offers and POST /member/offers/{id}/status.
+- POST /member/bookings and POST /member/bookings/{id}/action.
+- POST /member/reviews and POST /member/disputes.
+
+The public catalog is wired to `app/app.js` in the development branch. Member routes are staged but not connected to the browser UI. None of these new routes is deployed yet.
+
+The existing aqx-engine v88 routes remain available as legacy backend routes and are not the new frontend authentication contract.
 
 ## Product invariants
 - Time credits are independent of USD, AQX Wallet funds, and AQX Coin/points.
@@ -27,17 +34,20 @@ https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-engine
 - Preserve dispute freezes, ledger sign integrity, idempotency, schedule-conflict controls, and RLS.
 
 ## Identity integration — blocking requirement before production auth
-The embedded page currently contains direct Supabase email/password sign-in and sign-up. A separate production frontend must use the established centralized AQX Identity security-check/session handoff, not a parallel auth flow.
-Inspect the existing identity contract before implementing the adapter. Do not guess redirect URLs, storage keys, proof names, or session semantics. Do not modify AQX-Identity or its existing auth/session functions as part of this frontend task. Never expose service-role/secret keys in browser code.
+The embedded legacy page currently contains direct Supabase email/password sign-in and sign-up. The new production frontend must use the established centralized AQX Identity security-check/session handoff, not a parallel auth flow.
+The Edge API bridge is staged to accept the opaque service token in `x-aqx-service-session`, resolve the actor server-side, and never trust a browser-supplied user ID. The browser callback and token delivery from `secure-aqx.html` still require exact verification before wiring member routes.
+Do not guess redirect URLs, storage keys, proof names, or session semantics. Do not modify AQX-Identity or its existing auth/session functions. Never expose service-role/secret keys in browser code.
 
 ## API and browser security
-- Authenticated member calls send Authorization: Bearer <AQX member access token> and apikey: <project publishable key>.
-- Public catalog reads need no member session.
+- Public catalog requests use only the project publishable key.
+- Member calls use `x-aqx-service-session`; the server resolves the central user UUID.
+- Member RPCs accept actor UUIDs only from the Edge Function and are granted only to service_role.
 - Never write directly to ledger or booking tables from browser code.
 - Never trust client-supplied member IDs, balances, status, or earned/spent amounts.
+- Dashboard responses omit participant account UUIDs; review recipients are derived server-side.
 - Escape untrusted content; prefer DOM text APIs over concatenated HTML.
 - Never log tokens, passwords, private member data, or dispute evidence.
-- CORS must allow only the exact production origin https://time.alqurmanix.com, preserving all existing approved origins.
+- The new bridge API uses exact-origin CORS for https://time.alqurmanix.com.
 
 ## Global discovery requirements
 The current catalog supports category, title query, limit, and offset. It does not currently expose server-side country, city, language, or delivery-mode filters. Treat these as backend gaps; do not fake server filtering in the UI.
