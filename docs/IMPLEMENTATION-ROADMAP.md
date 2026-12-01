@@ -4,9 +4,11 @@ This is an additive plan. It does not authorize edits to root index.html, CNAME,
 
 ## Phase 1 — Foundation
 - Preserve the existing live entrypoint and domain file.
-- Add modular source structure, design tokens, API client, and validation.
-- Inspect and implement the actual centralized AQX Identity session handoff.
-- Add exact-origin CORS for https://time.alqurmanix.com without removing existing origins.
+- Add modular source structure, design tokens, API client, validation, and accessibility checks.
+- Inspect and document the actual centralized AQX Identity session handoff.
+- Design a server-side bridge that validates the opaque central service-session token and resolves the central user ID without trusting browser input.
+- Implement the bridge only after its security review; keep Identity auth files and existing functions unchanged unless separately approved.
+- Keep exact-origin CORS for https://time.alqurmanix.com without removing existing origins.
 - Add checks that prevent accidental edits to protected files and prevent secret keys from entering browser assets.
 
 ## Phase 2 — Global marketplace
