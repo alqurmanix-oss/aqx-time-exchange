@@ -39,3 +39,8 @@ Uses existing AQX admin-session bearer token, not an ordinary member session:
 4. Remove the embedded UI's hard-coded EG country on publishing; use a validated member country.
 5. Build a dedicated admin dispute UI only against the existing admin endpoints and session model.
 6. No full two-member end-to-end production exchange has yet been demonstrated. Do not claim the transaction lifecycle is live-tested until it is.
+
+
+## Authentication caveat
+
+Although these routes exist in the active handler, member routes currently require an access token recognized by the AQX-Engine Supabase Auth project (`db.auth.getUser`). This is not the opaque `service_session_token` issued by AQX Identity after the central security gate. Until a secure server-side bridge is implemented and reviewed, do not connect member actions to the central service-session handoff and do not enable a second local login/signup flow.
