@@ -35,15 +35,9 @@ const bridgeFunctions = [
   ["aqx_time_exchange_bridge_create_dispute", "uuid,uuid,text"],
 ];
 for (const [name] of bridgeFunctions) {
-  const definition = new RegExp(
-    String.raw\`create or replace function public\.\${name}\([\s\S]*?\$function\$;\`,
-    "i",
-  );
-  assert.match(sql, definition, \`Missing bridge RPC: \${name}\`);
-  assert.match(sql, new RegExp(String.raw\`revoke all on function public\.\${name}\(\`, "i"),
-    \`Missing browser-role revoke: \${name}\`);
-  assert.match(sql, new RegExp(String.raw\`grant execute on function public\.\${name}\(\`, "i"),
-    \`Missing service-role grant: \${name}\`);
+  assert.ok(sql.includes("create or replace function public." + name + "("), "Missing bridge RPC: " + name);
+  assert.ok(sql.includes("revoke all on function public." + name + "("), "Missing browser-role revoke: " + name);
+  assert.ok(sql.includes("grant execute on function public." + name + "("), "Missing service-role grant: " + name);
 }
 assert.equal((sql.match(/foreign key \([^)]*\) references public\.aqx_time_exchange_members\(user_id\)/gi) ?? []).length, 7,
   "All seven user-reference foreign keys must target the central member registry");
