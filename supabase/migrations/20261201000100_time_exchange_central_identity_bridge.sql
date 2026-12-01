@@ -19,9 +19,8 @@ comment on column public.aqx_time_exchange_members.user_id is
 alter table public.aqx_time_exchange_members enable row level security;
 revoke all on table public.aqx_time_exchange_members from public, anon, authenticated;
 
-insert into public.aqx_time_exchange_members(user_id)
-select id from auth.users
-on conflict(user_id) do nothing;
+-- Do not import IDs from this project's local auth.users. Only a validated
+-- central AQX Identity service session may register a member via member_touch.
 
 -- The Time Exchange project currently has zero Auth users and zero rows in
 -- its Time Exchange member tables. These FK changes allow central Identity
