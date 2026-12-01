@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="لوحة عضو بورصة الوقت العالمية من AQX.">
+  <title>لوحة المستخدم | AQX Time Exchange</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#dashboard-main">انتقل إلى محتوى لوحة التحكم</a>
+  <header class="dash-topbar">
+    <a class="brand" href="./index.html" aria-label="AQX Time Exchange">
+      <span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>مساحة العضو</small></span>
+    </a>
+    <div class="top-actions">
+      <a class="market-link" href="./index.html">العودة إلى السوق <span aria-hidden="true">↗</span></a>
+      <span class="status-pill"><i></i> واجهة الحساب</span>
+    </div>
+  </header>
+  <div class="dashboard-shell">
+    <aside class="sidebar" aria-label="قائمة لوحة المستخدم">
+      <div class="member-mini"><div class="avatar" aria-hidden="true">AQ</div><div><strong>مساحة العضو</strong><small>بورصة الوقت العالمية</small></div></div>
+      <nav class="side-nav">
+        <a class="side-link active" href="#overview"><span>⌂</span> نظرة عامة</a>
+        <a class="side-link" href="#bookings"><span>▦</span> حجوزاتي</a>
+        <a class="side-link" href="#offers"><span>◇</span> خدماتي المعروضة</a>
+        <a class="side-link" href="#ledger"><span>◷</span> سجل رصيد الوقت</a>
+        <a class="side-link" href="#reviews"><span>☆</span> التقييمات والنزاعات</a>
+        <a class="side-link" href="#membership"><span>✧</span> العضوية والمزايا</a>
+      </nav>
+      <div class="sidebar-note"><span>قاعدة AQX</span><p>كل ساعة خدمة مكتملة تساوي ساعة رصيد. الوقت ليس نقودًا ولا يُشترى.</p></div>
+    </aside>
+    <main id="dashboard-main" class="main-content">
+      <section id="overview" class="welcome-row">
+        <div><span class="eyebrow">مساحتك في مجتمع AQX</span><h1>لوحة التحكم</h1><p>تابع خدماتك وحجوزاتك ورصيد الوقت من مكان واحد.</p></div>
+        <a class="primary-action" href="./index.html">اكتشف خدمة جديدة <span aria-hidden="true">←</span></a>
+      </section>
+      <section class="connection-notice" aria-labelledby="connection-title">
+        <div class="notice-icon" aria-hidden="true">⌁</div>
+        <div><strong id="connection-title">واجهة لوحة المستخدم جاهزة</strong><p>عرض بيانات حسابك يتطلب إتمام تسليم جلسة AQX Identity عبر بوابة التحقق الأمني. لن نعرض أرصدة أو حجوزات افتراضية.</p></div>
+        <span class="notice-state">بانتظار الجلسة المركزية</span>
+      </section>
+      <section class="metric-grid" aria-label="ملخص الحساب">
+        <article class="metric-card balance-card"><div class="metric-head"><span>رصيد الوقت المتاح</span><b>◷</b></div><strong class="metric-value">—</strong><small>ساعة رصيد · تظهر بعد التحقق</small><div class="metric-foot">الرصيد مستقل عن الأموال والمحافظ</div></article>
+        <article class="metric-card"><div class="metric-head"><span>الحجوزات النشطة</span><b>▦</b></div><strong class="metric-value">—</strong><small>طلباتك ومواعيد خدماتك</small></article>
+        <article class="metric-card"><div class="metric-head"><span>الخدمات المنشورة</span><b>◇</b></div><strong class="metric-value">—</strong><small>العروض التي تقدمها للمجتمع</small></article>
+        <article class="metric-card"><div class="metric-head"><span>إجمالي الوقت المكتسب</span><b>✧</b></div><strong class="metric-value">—</strong><small>من الخدمات المكتملة</small></article>
+      </section>
+      <section class="content-grid">
+        <article id="bookings" class="panel bookings-panel"><div class="panel-heading"><div><span class="eyebrow">المواعيد والطلبات</span><h2>حجوزاتي</h2></div><span class="panel-count">—</span></div><div class="empty-state"><div class="empty-icon">▦</div><strong>الحجوزات ستظهر هنا</strong><p>ستتمكن من متابعة الطلبات، المواعيد، التأكيدات وحالة كل عملية بعد ربط جلستك.</p></div></article>
+        <article id="offers" class="panel offers-panel"><div class="panel-heading"><div><span class="eyebrow">ما تقدمه للآخرين</span><h2>خدماتي المعروضة</h2></div><a href="./index.html">السوق</a></div><div class="empty-state compact"><div class="empty-icon">◇</div><strong>إدارة عروضك من هنا</strong><p>إنشاء العروض وتعديل حالتها سيُتاحان بعد تفعيل جلسة العضو.</p></div></article>
+      </section>
+      <section id="ledger" class="panel ledger-panel"><div class="panel-heading"><div><span class="eyebrow">شفافية كل دقيقة</span><h2>سجل رصيد الوقت</h2></div><span class="panel-count">— حركة</span></div><div class="table-wrap"><table><thead><tr><th>العملية</th><th>التفاصيل</th><th>التاريخ</th><th>التغيير</th></tr></thead><tbody><tr><td colspan="4"><div class="table-empty">سجل الحركات الحقيقي سيظهر بعد التحقق من الحساب.</div></td></tr></tbody></table></div></section>
+      <section class="bottom-grid">
+        <article id="reviews" class="panel small-panel"><span class="eyebrow">الثقة داخل المجتمع</span><h2>التقييمات والنزاعات</h2><p>إدارة تقييماتك ومتابعة أي نزاع مرتبط بحجز، مع الحفاظ على حقوق طرفي التبادل.</p><span class="muted-line">البيانات تظهر بعد تفعيل الجلسة.</span></article>
+        <article id="membership" class="panel small-panel membership-panel"><span class="eyebrow">عضوية عادلة</span><h2>الأساس مجاني دائمًا</h2><p>كل وظائف التبادل الأساسية متاحة مجانًا. الأدوات المدفوعة اختيارية ولا تمنعك من تقديم الخدمات أو اكتساب الرصيد أو استخدامه.</p><a href="./index.html">تفاصيل العضوية والمزايا ←</a></article>
+      </section>
+      <footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>رصيد الوقت لا يُشترى ولا يُباع ولا يُسحب نقدًا.</span></footer>
+    </main>
+  </div>
+</body>
+</html>
