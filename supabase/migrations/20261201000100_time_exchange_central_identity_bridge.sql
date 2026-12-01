@@ -157,8 +157,10 @@ begin
     'balance',v_balance,
     'bookings',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id',b.id,'offer_id',b.offer_id,'requester_id',b.requester_id,
-        'provider_id',b.provider_id,'scheduled_start',b.scheduled_start,
+        'id',b.id,'offer_id',b.offer_id,
+        'is_requester',b.requester_id=p_actor_user_id,
+        'is_provider',b.provider_id=p_actor_user_id,
+        'scheduled_start',b.scheduled_start,
         'scheduled_end',b.scheduled_end,'duration_minutes',b.duration_minutes,
         'credits',b.credits,'notes',b.notes,'status',b.status,
         'requester_confirmed',b.requester_confirmed,
@@ -324,7 +326,6 @@ $function$;
 create or replace function public.aqx_time_exchange_bridge_create_review(
   p_actor_user_id uuid,
   p_booking_id uuid,
-  p_reviewee_id uuid,
   p_rating smallint,
   p_comment text default null
 )
@@ -353,8 +354,7 @@ begin
     else v_booking.requester_id
   end;
 
-  if p_reviewee_id is distinct from v_expected_reviewee
-     or p_rating is null or p_rating not between 1 and 5
+  if p_rating is null or p_rating not between 1 and 5
      or (p_comment is not null and char_length(p_comment)>2000) then
     raise exception 'invalid_review' using errcode='22023';
   end if;
@@ -362,7 +362,7 @@ begin
   insert into public.aqx_time_exchange_reviews(
     booking_id,reviewer_id,reviewee_id,rating,comment
   ) values (
-    p_booking_id,p_actor_user_id,p_reviewee_id,p_rating,nullif(btrim(p_comment),'')
+    p_booking_id,p_actor_user_id,v_expected_reviewee,p_rating,nullif(btrim(p_comment),'')
   )
   returning * into v_review;
 
@@ -418,7 +418,7 @@ revoke all on function public.aqx_time_exchange_bridge_request_booking(uuid,uuid
 revoke all on function public.aqx_time_exchange_bridge_update_booking(uuid,uuid,text) from public, anon, authenticated;
 revoke all on function public.aqx_time_exchange_bridge_create_offer(uuid,uuid,text,text,text,text,text,integer,text[]) from public, anon, authenticated;
 revoke all on function public.aqx_time_exchange_bridge_update_offer_status(uuid,uuid,text) from public, anon, authenticated;
-revoke all on function public.aqx_time_exchange_bridge_create_review(uuid,uuid,uuid,smallint,text) from public, anon, authenticated;
+revoke all on function public.aqx_time_exchange_bridge_create_review(uuid,uuid,smallint,text) from public, anon, authenticated;
 revoke all on function public.aqx_time_exchange_bridge_create_dispute(uuid,uuid,text) from public, anon, authenticated;
 
 grant execute on function public.aqx_time_exchange_bridge_balance(uuid) to service_role;
@@ -427,7 +427,7 @@ grant execute on function public.aqx_time_exchange_bridge_request_booking(uuid,u
 grant execute on function public.aqx_time_exchange_bridge_update_booking(uuid,uuid,text) to service_role;
 grant execute on function public.aqx_time_exchange_bridge_create_offer(uuid,uuid,text,text,text,text,text,integer,text[]) to service_role;
 grant execute on function public.aqx_time_exchange_bridge_update_offer_status(uuid,uuid,text) to service_role;
-grant execute on function public.aqx_time_exchange_bridge_create_review(uuid,uuid,uuid,smallint,text) to service_role;
+grant execute on function public.aqx_time_exchange_bridge_create_review(uuid,uuid,smallint,text) to service_role;
 grant execute on function public.aqx_time_exchange_bridge_create_dispute(uuid,uuid,text) to service_role;
 
 commit;
