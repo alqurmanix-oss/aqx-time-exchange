@@ -16,7 +16,7 @@ assert.match(source, /p_token_hash_hex/);
 assert.match(source, /p_service_origin/);
 assert.match(source, /authenticated: true/);
 assert.match(source, /The central user ID is deliberately not returned/);
-assert.match(source, /Cache-Control["']?:["']?\s*no-store/i);
+assert.match(source, /Cache-Control["']?\s*:\s*["']?no-store/i);
 assert.match(source, /functions\/v1\/aqx-time-exchange-api\/session\/check/);
 assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_|console\.log\(.*token/i);
 
