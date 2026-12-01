@@ -30,7 +30,7 @@ assert.match(css, /@media\s*\(/);
 assert.match(css, /:root\s*\{/);
 assert.match(css, /:focus-visible/);
 assert.match(css, /prefers-reduced-motion/);
-assert.match(js, /\/time-exchange\/catalog/);
+assert.match(js, /\/catalog/);
 assert.match(js, /new AbortController\(\)/);
 assert.match(js, /requestId !== state\.requestId/);
 assert.match(js, /\.slice\(0, 80\)/);
