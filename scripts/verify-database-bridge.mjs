@@ -6,7 +6,8 @@ assert.ok(existsSync(migrationPath), "Missing central identity bridge migration 
 const sql = readFileSync(migrationPath, "utf8");
 
 assert.match(sql, /create table if not exists public\.aqx_time_exchange_members/);
-assert.match(sql, /auth\.jwt\(\)->>'role'\) <> 'service_role'/);
+assert.match(sql, /auth\.jwt\(\)->>'role'/);
+assert.match(sql, /service_role_required/);
 assert.match(sql, /set_config\('request\.jwt\.claim\.sub'/);
 assert.match(sql, /references public\.aqx_time_exchange_members\(user_id\)/);
 assert.match(sql, /aqx_time_exchange_request_booking_impl/);
