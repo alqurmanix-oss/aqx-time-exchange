@@ -244,15 +244,15 @@ begin
 
   if p_title is null or char_length(btrim(p_title)) not between 5 and 140
      or p_description is null or char_length(btrim(p_description)) not between 20 and 5000
-     or p_delivery_mode not in ('online','in_person','both')
+     or p_delivery_mode is null or p_delivery_mode not in ('online','in_person','both')
      or p_duration_minutes is null or p_duration_minutes not between 15 and 480
      or mod(p_duration_minutes,15)<>0
      or (p_country_code is not null and p_country_code !~* '^[a-z]{2}$')
      or (p_city is not null and char_length(btrim(p_city))>100)
      or cardinality(coalesce(p_languages,'{}'::text[]))>10
      or exists (
-       select 1 from unnest(coalesce(p_languages,'{}'::text[])) x
-       where char_length(btrim(x)) not between 1 and 35
+       select 1 from unnest(coalesce(p_languages,'{}'::text[])) as t(x)
+       where x is null or char_length(btrim(x)) not between 1 and 35
      ) then
     raise exception 'invalid_offer_data' using errcode='22023';
   end if;
@@ -300,7 +300,7 @@ as $function$
 declare v_offer public.aqx_time_exchange_offers%rowtype;
 begin
   perform private.aqx_time_exchange_bridge_assert_actor(p_actor_user_id);
-  if p_status not in ('active','paused','closed') then
+  if p_status is null or p_status not in ('active','paused','closed') then
     raise exception 'invalid_offer_status' using errcode='22023';
   end if;
 
