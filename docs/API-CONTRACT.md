@@ -54,7 +54,7 @@ The proposed registry and server-only RPC migration are documented in `docs/CENT
 
 ## Proposed central-session API
 
-The new isolated Edge Function routes are staged in `supabase/functions/aqx-time-exchange-api/index.ts`. They are not yet deployed or wired into the browser.
+The new isolated Edge Function routes are staged in `supabase/functions/aqx-time-exchange-api/index.ts`. They are not deployed. The public catalog is wired in the development frontend source; member routes are not yet connected to the UI.
 
 The public `GET /catalog` route exposes only published offer fields and omits provider/account IDs. All member routes use `x-aqx-service-session`, resolve the central user ID only on the server, and call server-role-only RPCs. The browser does not submit an actor ID.
 
