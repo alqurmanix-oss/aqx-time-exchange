@@ -4,12 +4,12 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const SERVICE_ORIGIN = "https://time.alqurmanix.com";
 const IDENTITY_URL = Deno.env.get("AQX_IDENTITY_SUPABASE_URL") ?? "";
 const IDENTITY_SERVICE_KEY = Deno.env.get("AQX_IDENTITY_SERVICE_ROLE_KEY") ?? "";
-const MAX_TOKEN_LENGTH = 200;
 const MIN_TOKEN_LENGTH = 40;
+const MAX_TOKEN_LENGTH = 200;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": SERVICE_ORIGIN,
-  "Access-Control-Allow-Headers": "content-type, x-aqx-service-session",
+  "Access-Control-Allow-Headers": "apikey, x-client-info, content-type, x-aqx-service-session",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
   "Vary": "Origin",
@@ -26,8 +26,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 function originAllowed(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  return origin === SERVICE_ORIGIN;
+  return req.headers.get("origin") === SERVICE_ORIGIN;
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -57,15 +56,12 @@ function createIdentityClient() {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    if (!originAllowed(req)) {
-      return new Response(null, { status: 403, headers: corsHeaders });
-    }
-    return new Response(null, { status: 204, headers: corsHeaders });
-  }
-
   if (!originAllowed(req)) {
     return json({ ok: false, error: "origin_not_allowed" }, 403);
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (req.method !== "POST") {
@@ -73,7 +69,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const path = new URL(req.url).pathname.replace(/\/+$/, "");
-  if (!path.endsWith("/session/check")) {
+  if (!path.endsWith("/functions/v1/aqx-time-exchange-api/session/check")) {
     return json({ ok: false, error: "route_not_found" }, 404);
   }
 
