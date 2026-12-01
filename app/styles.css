@@ -7,3 +7,23 @@
 :where(a,button,input,[tabindex]):focus-visible{outline:3px solid #3b9fc7;outline-offset:3px}
 .offers-grid[aria-busy="true"]{opacity:.78}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Membership policy and optional paid tools */
+.membership-section{margin:0 0 68px;padding:34px;border:1px solid #e7e4f4;border-radius:25px;background:linear-gradient(145deg,#fff,#f7f5ff)}
+.membership-heading{text-align:center;max-width:700px;margin:0 auto 24px}
+.membership-heading h2{font-size:clamp(23px,3vw,32px);margin:7px 0}
+.membership-heading p{font-size:13px;color:var(--muted);margin:0}
+.membership-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.membership-card{padding:23px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.membership-card.optional{background:linear-gradient(150deg,#fff,#f3faff);border-color:#dcecf3}
+.membership-label{display:inline-block;padding:4px 10px;border-radius:20px;background:#eef8f2;color:#28784a;font-size:10px;font-weight:850}
+.membership-card.optional .membership-label{background:#f0edff;color:var(--purple)}
+.membership-card h3{font-size:19px;margin:10px 0 3px}
+.membership-card>p{font-size:12px;color:var(--muted);margin:0 0 12px}
+.membership-card ul{margin:0;padding:0 18px 0 0;color:#555873;font-size:12px;line-height:2}
+.membership-card li::marker{color:var(--purple)}
+.membership-card .membership-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
+.time-credit-rule{margin-top:14px;padding:17px 20px;border:1px solid #eadfc9;border-radius:15px;background:#fffdf8}
+.time-credit-rule strong{color:#795f34;font-size:14px}
+.time-credit-rule p{margin:4px 0 0;color:#746d61;font-size:12px}
+@media(max-width:620px){.membership-section{padding:22px 16px;margin-bottom:45px}.membership-grid{grid-template-columns:1fr}.membership-card{padding:19px}nav{gap:9px;font-size:10px}}
