@@ -7,6 +7,8 @@ const IDENTITY_URL = Deno.env.get("AQX_IDENTITY_SUPABASE_URL") ?? "";
 const IDENTITY_SERVICE_KEY = Deno.env.get("AQX_IDENTITY_SERVICE_ROLE_KEY") ?? "";
 const MIN_TOKEN_LENGTH = 40;
 const MAX_TOKEN_LENGTH = 200;
+const MAX_BODY_BYTES = 16_384;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": SERVICE_ORIGIN,
@@ -79,6 +81,76 @@ function createEngineClient() {
   });
 }
 
+async function resolveCentralActor(req: Request) {
+  const token = req.headers.get("x-aqx-service-session") ?? "";
+  if (!validOpaqueSession(token)) {
+    return { ok: false as const, response: json({ ok: false, error: "aqx_identity_session_invalid" }, 401) };
+  }
+
+  const identity = createIdentityClient();
+  const { data: userId, error } = await identity.rpc(
+    "aqx_points_service_session_user",
+    {
+      p_token_hash_hex: await sha256Hex(token),
+      p_service_origin: SERVICE_ORIGIN,
+    },
+  );
+
+  if (error || typeof userId !== "string" || !UUID_RE.test(userId)) {
+    return { ok: false as const, response: json({ ok: false, error: "aqx_identity_session_invalid" }, 401) };
+  }
+
+  const engine = createEngineClient();
+  const { data: registered, error: registerError } = await engine.rpc(
+    "aqx_time_exchange_member_touch",
+    { p_user_id: userId },
+  );
+
+  if (registerError || registered !== true) {
+    console.error("AQX Time Exchange member registry failed", registerError?.code ?? "unknown");
+    return { ok: false as const, response: json({ ok: false, error: "member_registry_unavailable" }, 503) };
+  }
+
+  return { ok: true as const, userId, engine };
+}
+
+async function readJsonBody(req: Request): Promise<Record<string, unknown> | null> {
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) return null;
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return null;
+  if (!raw) return {};
+  const value = JSON.parse(raw);
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function rpcFailure(error: { code?: string; message?: string } | null, fallback = "member_operation_failed") {
+  const message = String(error?.message ?? "");
+  const code = String(error?.code ?? "");
+  const known: Array<[RegExp, string, number]> = [
+    [/insufficient time credits/i, "insufficient_time_balance", 409],
+    [/offer unavailable/i, "offer_unavailable", 409],
+    [/cannot book your own offer/i, "self_booking_not_allowed", 400],
+    [/scheduling conflict/i, "schedule_conflict", 409],
+    [/booking not found/i, "booking_not_found", 404],
+    [/offer_not_found/i, "offer_not_found", 404],
+    [/review_not_allowed/i, "review_not_allowed", 403],
+    [/dispute_not_allowed/i, "dispute_not_allowed", 403],
+    [/not allowed|service_role_required/i, "operation_not_allowed", 403],
+    [/invalid_offer_data|active_category_required/i, "invalid_offer_data", 400],
+    [/invalid_offer_status/i, "invalid_offer_status", 400],
+    [/invalid_review/i, "invalid_review", 400],
+    [/invalid_dispute_reason/i, "invalid_dispute", 400],
+    [/unique_violation|duplicate key/i, "already_submitted", 409],
+  ];
+  const match = known.find(([pattern]) => pattern.test(message));
+  if (match) return json({ ok: false, error: match[1] }, match[2]);
+  console.error("AQX Time Exchange member RPC failed", code || "unknown");
+  return json({ ok: false, error: fallback }, 400);
+}
+
 Deno.serve(async (req: Request) => {
   if (!originAllowed(req)) {
     return json({ ok: false, error: "origin_not_allowed" }, 403);
@@ -92,47 +164,181 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: "method_not_allowed" }, 405);
   }
 
-  const path = new URL(req.url).pathname.replace(/\/+$/, "");
-  if (!path.endsWith("/functions/v1/aqx-time-exchange-api/session/check")) {
+  const pathname = new URL(req.url).pathname.replace(/\/+$/, "");
+  const marker = "/functions/v1/aqx-time-exchange-api";
+  const markerIndex = pathname.lastIndexOf(marker);
+  if (markerIndex < 0) return json({ ok: false, error: "route_not_found" }, 404);
+  const route = pathname.slice(markerIndex + marker.length) || "/";
+
+  if (route === "/session/check") {
+    const actor = await resolveCentralActor(req).catch((error) => {
+      console.error("AQX Time Exchange session bridge error", error instanceof Error ? error.name : "unknown");
+      return null;
+    });
+    if (!actor) return json({ ok: false, error: "identity_bridge_unavailable" }, 503);
+    if (!actor.ok) return actor.response;
+    // The central user UUID is deliberately never returned to the browser.
+    return json({ ok: true, authenticated: true });
+  }
+
+  const memberRoutes = new Set([
+    "/member/dashboard",
+    "/member/offers",
+    "/member/bookings",
+    "/member/reviews",
+    "/member/disputes",
+  ]);
+  const offerStatusMatch = route.match(/^\/member\/offers\/([0-9a-f-]{36})\/status$/i);
+  const bookingActionMatch = route.match(/^\/member\/bookings\/([0-9a-f-]{36})\/action$/i);
+  if (!memberRoutes.has(route) && !offerStatusMatch && !bookingActionMatch) {
     return json({ ok: false, error: "route_not_found" }, 404);
   }
 
-  const token = req.headers.get("x-aqx-service-session") ?? "";
-  if (!validOpaqueSession(token)) {
-    return json({ ok: false, error: "aqx_identity_session_invalid" }, 401);
-  }
-
+  let body: Record<string, unknown> | null;
   try {
-    const identity = createIdentityClient();
-    const { data: userId, error } = await identity.rpc(
-      "aqx_points_service_session_user",
-      {
-        p_token_hash_hex: await sha256Hex(token),
-        p_service_origin: SERVICE_ORIGIN,
-      },
-    );
-
-    if (error || typeof userId !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
-      return json({ ok: false, error: "aqx_identity_session_invalid" }, 401);
-    }
-
-    // Register only the central UUID after Identity has validated its session.
-    const engine = createEngineClient();
-    const { data: registered, error: registerError } = await engine.rpc(
-      "aqx_time_exchange_member_touch",
-      { p_user_id: userId },
-    );
-    if (registerError || registered !== true) {
-      console.error("AQX Time Exchange member registry failed", registerError?.code ?? "unknown");
-      return json({ ok: false, error: "member_registry_unavailable" }, 503);
-    }
-
-    // The central user ID is deliberately not returned to the browser.
-    return json({ ok: true, authenticated: true });
-  } catch (error) {
-    // Do not log the opaque session, user ID, or provider error message.
-    console.error("AQX Time Exchange session bridge error", error instanceof Error ? error.name : "unknown");
-    return json({ ok: false, error: "identity_bridge_unavailable" }, 503);
+    body = await readJsonBody(req);
+  } catch {
+    return json({ ok: false, error: "invalid_json_body" }, 400);
   }
+  if (body === null) return json({ ok: false, error: "request_body_too_large_or_invalid" }, 413);
+
+  const actor = await resolveCentralActor(req).catch((error) => {
+    console.error("AQX Time Exchange session bridge error", error instanceof Error ? error.name : "unknown");
+    return null;
+  });
+  if (!actor) return json({ ok: false, error: "identity_bridge_unavailable" }, 503);
+  if (!actor.ok) return actor.response;
+
+  const { engine, userId } = actor;
+
+  if (route === "/member/dashboard") {
+    const { data, error } = await engine.rpc(
+      "aqx_time_exchange_bridge_dashboard",
+      { p_actor_user_id: userId },
+    );
+    if (error) return rpcFailure(error);
+    return json(data);
+  }
+
+  if (route === "/member/offers") {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const categoryId = typeof body.category_id === "string" ? body.category_id : "";
+    const duration = Number(body.duration_minutes ?? 60);
+    const deliveryMode = typeof body.delivery_mode === "string" ? body.delivery_mode : "online";
+    const countryCode = typeof body.country_code === "string" ? body.country_code : null;
+    const city = typeof body.city === "string" ? body.city : null;
+    const languages = Array.isArray(body.languages) && body.languages.every((x) => typeof x === "string")
+      ? body.languages as string[]
+      : [];
+
+    if (title.length < 5 || title.length > 140 || description.length < 20 ||
+        description.length > 5000 || !UUID_RE.test(categoryId) ||
+        !Number.isInteger(duration) || duration < 15 || duration > 480 ||
+        duration % 15 !== 0 || !["online", "in_person", "both"].includes(deliveryMode) ||
+        languages.length > 10) {
+      return json({ ok: false, error: "invalid_offer_data" }, 400);
+    }
+
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_create_offer", {
+      p_actor_user_id: userId,
+      p_category_id: categoryId,
+      p_title: title,
+      p_description: description,
+      p_delivery_mode: deliveryMode,
+      p_country_code: countryCode,
+      p_city: city,
+      p_duration_minutes: duration,
+      p_languages: languages,
+    });
+    if (error) return rpcFailure(error, "offer_create_failed");
+    return json({ ok: true, offer: data }, 201);
+  }
+
+  if (offerStatusMatch) {
+    const status = typeof body.status === "string" ? body.status : "";
+    if (!["active", "paused", "closed"].includes(status)) {
+      return json({ ok: false, error: "invalid_offer_status" }, 400);
+    }
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_update_offer_status", {
+      p_actor_user_id: userId,
+      p_offer_id: offerStatusMatch[1],
+      p_status: status,
+    });
+    if (error) return rpcFailure(error);
+    return json({ ok: true, offer: data });
+  }
+
+  if (route === "/member/bookings") {
+    const offerId = typeof body.offer_id === "string" ? body.offer_id : "";
+    const scheduledValue = typeof body.scheduled_start === "string" ? body.scheduled_start : "";
+    const scheduledStart = scheduledValue && Number.isFinite(Date.parse(scheduledValue))
+      ? new Date(scheduledValue).toISOString()
+      : null;
+    const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    if (!UUID_RE.test(offerId) || (scheduledValue && !scheduledStart) ||
+        (notes !== null && notes.length > 2000)) {
+      return json({ ok: false, error: "invalid_booking_request" }, 400);
+    }
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_request_booking", {
+      p_actor_user_id: userId,
+      p_offer_id: offerId,
+      p_scheduled_start: scheduledStart,
+      p_notes: notes,
+    });
+    if (error) return rpcFailure(error);
+    return json({ ok: true, booking_id: data }, 201);
+  }
+
+  if (bookingActionMatch) {
+    const action = typeof body.action === "string" ? body.action : "";
+    if (!["accept", "decline", "start", "confirm", "cancel"].includes(action)) {
+      return json({ ok: false, error: "invalid_booking_action" }, 400);
+    }
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_update_booking", {
+      p_actor_user_id: userId,
+      p_booking_id: bookingActionMatch[1],
+      p_action: action,
+    });
+    if (error) return rpcFailure(error);
+    return json({ ok: true, result: data });
+  }
+
+  if (route === "/member/reviews") {
+    const bookingId = typeof body.booking_id === "string" ? body.booking_id : "";
+    const revieweeId = typeof body.reviewee_id === "string" ? body.reviewee_id : "";
+    const rating = Number(body.rating);
+    const comment = typeof body.comment === "string" ? body.comment.trim() : null;
+    if (!UUID_RE.test(bookingId) || !UUID_RE.test(revieweeId) ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+        (comment !== null && comment.length > 2000)) {
+      return json({ ok: false, error: "invalid_review" }, 400);
+    }
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_create_review", {
+      p_actor_user_id: userId,
+      p_booking_id: bookingId,
+      p_reviewee_id: revieweeId,
+      p_rating: rating,
+      p_comment: comment,
+    });
+    if (error) return rpcFailure(error);
+    return json({ ok: true, review: data }, 201);
+  }
+
+  if (route === "/member/disputes") {
+    const bookingId = typeof body.booking_id === "string" ? body.booking_id : "";
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (!UUID_RE.test(bookingId) || reason.length < 10 || reason.length > 3000) {
+      return json({ ok: false, error: "invalid_dispute" }, 400);
+    }
+    const { data, error } = await engine.rpc("aqx_time_exchange_bridge_create_dispute", {
+      p_actor_user_id: userId,
+      p_booking_id: bookingId,
+      p_reason: reason,
+    });
+    if (error) return rpcFailure(error);
+    return json({ ok: true, dispute: data }, 201);
+  }
+
+  return json({ ok: false, error: "route_not_found" }, 404);
 });
