@@ -192,8 +192,8 @@ Deno.serve(async (req: Request) => {
     "/member/reviews",
     "/member/disputes",
   ]);
-  const offerStatusMatch = route.match(/^\/member\/offers\/([0-9a-f-]{36})\/status$/i);
-  const bookingActionMatch = route.match(/^\/member\/bookings\/([0-9a-f-]{36})\/action$/i);
+  const offerStatusMatch = route.match(/^\/member\/offers\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/status$/i);
+  const bookingActionMatch = route.match(/^\/member\/bookings\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/action$/i);
   if (!memberRoutes.has(route) && !offerStatusMatch && !bookingActionMatch) {
     return json({ ok: false, error: "route_not_found" }, 404);
   }
