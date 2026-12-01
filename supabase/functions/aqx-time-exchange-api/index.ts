@@ -10,7 +10,7 @@ const MAX_TOKEN_LENGTH = 200;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": SERVICE_ORIGIN,
-  "Access-Control-Allow-Headers": "apikey, x-client-info, content-type, x-aqx-service-session",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-aqx-service-session",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
   "Vary": "Origin",
