@@ -34,5 +34,7 @@ assert.match(source, /central user UUID is deliberately never returned/);
 assert.match(source, /Cache-Control["']?\s*:\s*["']?no-store/i);
 assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY.{0,30}sb_secret_|console\.log\(.*token/i);
 assert.doesNotMatch(source, /body\.user_id|body\.actor_user_id/);
+assert.equal((source.match(/const countryCode =/g) ?? []).length, 1, "Offer country code must be declared once");
+assert.equal((source.match(/const city =/g) ?? []).length, 1, "Offer city must be declared once");
 
 console.log("AQX Time Exchange bridge API checks passed.");
