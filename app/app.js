@@ -1,4 +1,4 @@
-const API_BASE = "https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-engine";
+const API_BASE = "https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-time-exchange-api";
 const PUBLISHABLE_KEY = "sb_publishable_cI7C0sL9M4OLvsa-JGAAFQ_KfqlkI7X";
 const state = {
   categories: [],
@@ -57,7 +57,7 @@ async function requestCatalog() {
   const timeoutId = window.setTimeout(() => controller.abort(), 15000);
 
   try {
-    const response = await fetch(API_BASE + "/time-exchange/catalog?" + params.toString(), {
+    const response = await fetch(API_BASE + "/catalog?" + params.toString(), {
       method: "GET",
       headers: { apikey: PUBLISHABLE_KEY, Accept: "application/json" },
       cache: "no-store",
