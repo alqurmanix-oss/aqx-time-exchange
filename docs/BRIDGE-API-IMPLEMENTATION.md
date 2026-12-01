@@ -33,7 +33,7 @@ It:
 - permits the Supabase publishable `apikey` and required request headers during preflight;
 - accepts the opaque AQX Identity token only through `x-aqx-service-session`;
 - hashes the token with SHA-256 before sending it to the Identity resolver;
-- calls the existing resolver using a server-side Identity service-role secret;
+- calls the existing resolver using a server-side Identity service-role secret;\n- registers the resolved central UUID in the Engine-side identity-reference table through the server-only `aqx_time_exchange_member_touch` RPC;\n- uses the Engine project's own service credential only inside the Edge Function.
 - returns only `{ ok: true, authenticated: true }`, never the central user UUID;
 - rejects unsupported routes and methods;
 - disables caching and avoids logging tokens, UUIDs, or provider error messages.
