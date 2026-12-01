@@ -1,6 +1,6 @@
 # Time Exchange Bridge API — implementation checkpoint
 
-Status: isolated source scaffold and API routes are staged in the development branch only. Not deployed and not connected to the browser UI.
+Status: isolated source scaffold and API routes are staged in the development branch only. The public catalog is wired in `app/app.js` source; member routes are not yet connected to the UI. Nothing is deployed.
 
 ## Verified central Identity flow
 
