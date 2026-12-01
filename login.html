@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbfaff"><title>تسجيل الدخول التجريبي | AQX Time Exchange</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{font-family:Cairo,Tahoma,sans-serif;color:#292544;background:#fbfaff}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#e6f7fc,transparent 30%),radial-gradient(circle at 90% 20%,#eeeaff,transparent 34%),#fbfaff;display:grid;place-items:center;padding:24px}.wrap{width:min(100%,460px)}.brand{text-align:center;margin-bottom:22px}.logo{margin:auto auto 10px;width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#907ee8,#5541b4);color:white;font:bold 16px Arial;box-shadow:0 9px 22px #6852c933}.brand b{display:block;color:#6852c9;font:900 13px Arial;letter-spacing:1px}.brand small{color:#77778e;font-size:11px}.card{background:#fff;border:1px solid #e9e7f2;border-radius:24px;padding:30px;box-shadow:0 20px 55px #39305e12}.card h1{font-size:25px;margin:0 0 5px}.sub{font-size:12px;color:#77778e;margin:0 0 22px}.field{display:block;margin:14px 0}.field span{display:block;font-size:12px;font-weight:800;margin-bottom:7px}.field input{width:100%;height:48px;border:1px solid #e4e1ef;border-radius:12px;padding:0 13px;font:14px Cairo;background:#fdfcff;color:#292544}.field input:focus{outline:3px solid #e9e5ff;border-color:#8875dc}.btn{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(120deg,#7964d9,#5a45bb);color:white;font:800 13px Cairo;cursor:pointer;margin-top:10px}.note{background:#fff9eb;border:1px solid #f0e5c9;border-radius:12px;padding:12px;font-size:10px;line-height:1.9;color:#7e704d;margin:18px 0}.message{display:none;margin-top:15px;padding:12px;border-radius:12px;font-size:12px;line-height:1.8}.message.ok{display:block;background:#edf8f3;color:#28664f}.message.err{display:block;background:#fff0f0;color:#9c3d3d}.links{text-align:center;font-size:11px;color:#77778e;margin-top:19px}.links a{color:#6651c4;font-weight:800;text-decoration:none}.back{display:block;text-align:center;margin-top:17px;color:#77778e;font-size:11px;text-decoration:none}
+</style>
+</head>
+<body><main class="wrap">
+<div class="brand"><div class="logo">AQX</div><b>AQX TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></div>
+<section class="card">
+<h1>تسجيل الدخول</h1><p class="sub">ادخل إلى ملفك التجريبي على هذا المتصفح.</p>
+<form id="loginForm">
+<label class="field"><span>البريد الإلكتروني</span><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+<label class="field"><span>كلمة المرور (تجريبية)</span><input id="password" type="password" autocomplete="current-password" required placeholder="أدخل أي قيمة للتجربة"></label>
+<button class="btn" type="submit">دخول تجريبي</button>
+</form>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<div class="note">هذه صفحة عرض تجريبي بلا قاعدة بيانات أو تحقق حقيقي من كلمة المرور. يجب أن يكون البريد مسجلًا من صفحة إنشاء الحساب على المتصفح نفسه. كلمة المرور لا تُحفظ ولا تُرسل، وهذه العملية لا تنشئ جلسة AQX حقيقية.</div>
+<div class="links">ليس لديك ملف تجريبي؟ <a href="./signup.html">إنشاء حساب جديد</a></div>
+</section><a class="back" href="./index.html">العودة إلى الصفحة الرئيسية</a>
+</main>
+<script>
+const KEY='aqx_time_exchange_demo_profile_v1';
+document.getElementById('loginForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ const email=document.getElementById('email').value.trim().toLowerCase(),msg=document.getElementById('message');
+ let profile=null;try{profile=JSON.parse(localStorage.getItem(KEY)||'null')}catch(err){}
+ if(!profile||profile.email!==email){msg.className='message err';msg.textContent='لم نعثر على ملف بهذا البريد على هذا المتصفح. أنشئ حسابًا تجريبيًا أولًا.';return;}
+ msg.className='message ok';msg.textContent='مرحبًا '+profile.name+'، تم قبول الدخول في وضع العرض التجريبي فقط. لم يتم إنشاء جلسة أو دخول إلى حساب حقيقي.';
+});
+</script></body></html>
