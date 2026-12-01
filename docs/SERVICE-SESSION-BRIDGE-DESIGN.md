@@ -98,3 +98,13 @@ No member write route is considered live until all of the following pass in an i
 ## Explicit non-actions
 
 This document does not create database functions, change grants, add secrets, deploy an Edge Function, register a redirect client, alter the active `aqx-engine` v88 function, modify AQX Identity, merge branches, or publish the frontend.
+
+## Cross-project member-reference constraint discovered
+
+The AQX-Engine project currently has zero rows in its own `auth.users` table, while the AQX Identity project has the central Auth user. Time Exchange's existing user-reference foreign keys point to the separate Engine `auth.users` table. A central Identity UUID therefore cannot safely be written into those tables without creating a duplicate local Auth account.
+
+The chosen design correction is a minimal `public.aqx_time_exchange_members` registry keyed by the central UUID. It contains no email, password, profile, or login/session state. The Edge Function creates/touches a registry row only after the Identity service-session resolver has validated the central session. The proposed migration replaces the seven Time Exchange user-reference foreign keys with references to this registry.
+
+The migration draft also adds service-role-only RPCs for member operations. Those wrappers validate that the original JWT role remains `service_role`, verify the actor exists in the registry, and set the transaction-local `request.jwt.claim.sub` so the existing booking and balance implementation can continue to use `auth.uid()`. The original ledger-completion implementation remains unchanged.
+
+See `docs/CENTRAL-IDENTITY-REGISTRY.md` and `supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql`. The migration is a draft and has not been applied.
