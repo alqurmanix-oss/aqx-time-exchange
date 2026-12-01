@@ -14,7 +14,7 @@ A new public-marketplace shell is being developed under `app/` so it can be revi
 Open the subpath `/app/` after the branch is deployed to a preview or Pages environment. The current root site is not switched over by these commits.
 
 ## Backend
-The frontend reads the existing AQX-Engine Time Exchange catalog API. The current engine remains the backend source of truth for offers, bookings, time-credit balances, ledger entries, and disputes.
+The public marketplace frontend is wired in source to the new isolated AQX Time Exchange API at `https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-time-exchange-api/catalog`. The AQX-Engine database remains the source of truth for offers, bookings, time-credit balances, ledger entries, and disputes. The new API and database migration are not deployed.
 
 ## Authentication and security
 The member sign-in/session adapter is intentionally not implemented yet. It must use the exact AQX Identity security-check handoff, not direct email/password authentication or a parallel session.
