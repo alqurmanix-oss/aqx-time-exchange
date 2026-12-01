@@ -115,6 +115,8 @@ async function resolveCentralActor(req: Request) {
 }
 
 async function readJsonBody(req: Request): Promise<Record<string, unknown> | null> {
+  const contentType = (req.headers.get("content-type") ?? "").toLowerCase();
+  if (!contentType.includes("application/json")) return null;
   const contentLength = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) return null;
   const raw = await req.text();
@@ -229,7 +231,9 @@ Deno.serve(async (req: Request) => {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const categoryId = typeof body.category_id === "string" ? body.category_id : "";
     const duration = Number(body.duration_minutes ?? 60);
-    const deliveryMode = typeof body.delivery_mode === "string" ? body.delivery_mode : "online";
+    const deliveryMode = body.delivery_mode === undefined
+      ? "online"
+      : typeof body.delivery_mode === "string" ? body.delivery_mode : "__invalid__";
     const countryCode = typeof body.country_code === "string" ? body.country_code : null;
     const city = typeof body.city === "string" ? body.city : null;
     const rawLanguages = body.languages;
@@ -285,14 +289,17 @@ Deno.serve(async (req: Request) => {
 
   if (route === "/member/bookings") {
     const offerId = typeof body.offer_id === "string" ? body.offer_id : "";
-    const scheduledValue = typeof body.scheduled_start === "string" ? body.scheduled_start : "";
+    const scheduledRaw = body.scheduled_start;
+    const scheduledValue = typeof scheduledRaw === "string" ? scheduledRaw : "";
     const scheduledStart = scheduledValue && Number.isFinite(Date.parse(scheduledValue))
       ? new Date(scheduledValue).toISOString()
       : null;
     const notes = body.notes === undefined || body.notes === null
       ? null
       : typeof body.notes === "string" ? body.notes.trim() : "__invalid__";
-    if (!UUID_RE.test(offerId) || (scheduledValue && !scheduledStart) ||
+    if (!UUID_RE.test(offerId) ||
+        (scheduledRaw !== undefined && scheduledRaw !== null && typeof scheduledRaw !== "string") ||
+        (scheduledValue && !scheduledStart) ||
         (notes !== null && (notes === "__invalid__" || notes.length > 2000))) {
       return json({ ok: false, error: "invalid_booking_request" }, 400);
     }
