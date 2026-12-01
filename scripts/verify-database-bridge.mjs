@@ -34,24 +34,22 @@ const bridgeFunctions = [
   ["aqx_time_exchange_bridge_create_review", "uuid,uuid,smallint,text"],
   ["aqx_time_exchange_bridge_create_dispute", "uuid,uuid,text"],
 ];
-for (const [name, signature] of bridgeFunctions) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\assert.match(sql, /DRAFT ONLY — DO NOT APPLY/);
-");
+for (const [name] of bridgeFunctions) {
   const definition = new RegExp(
-    "create or replace function public\\." + escaped + "\\([\\s\\S]*?\\$function\\$;",
+    "create or replace function public\\\\." + name + "\\\\([\\\\s\\\\S]*?\\\\$function\\\\$;",
     "i",
   );
   assert.match(sql, definition, `Missing bridge RPC: ${name}`);
   assert.match(sql, new RegExp(
-    "revoke all on function public\\." + escaped + "\\\\(",
+    "revoke all on function public\\\\." + name + "\\\\(",
     "i",
   ), `Missing browser-role revoke: ${name}`);
   assert.match(sql, new RegExp(
-    "grant execute on function public\\." + escaped + "\\\\(",
+    "grant execute on function public\\\\." + name + "\\\\(",
     "i",
   ), `Missing service-role grant: ${name}`);
 }
-assert.equal((sql.match(/foreign key \\(.*?\\) references public\\.aqx_time_exchange_members\\(user_id\\)/gi) ?? []).length, 7,
+assert.equal((sql.match(/foreign key \\([^)]*\\) references public\\.aqx_time_exchange_members\\(user_id\\)/gi) ?? []).length, 7,
   "All seven user-reference foreign keys must target the central member registry");
 assert.match(sql, /on delete restrict/i,
   "Central member deletion must be blocked while referenced by time-exchange records");
