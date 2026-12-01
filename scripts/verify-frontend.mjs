@@ -55,7 +55,7 @@ for (const section of ["bookings", "offers", "ledger", "reviews", "membership"])
 }
 assert.match(dashboardHtml, /رصيد الوقت المتاح/);
 assert.match(dashboardHtml, /لن نعرض أرصدة أو حجوزات افتراضية/);
-assert.match(dashboardHtml, /التبادل الأساسي/);
+assert.match(dashboardHtml, /الأساس مجاني دائمًا/);
 assert.match(dashboardHtml, /لا يُشترى/);
 assert.match(dashboardCss, /@media\s*\(/);
 assert.match(dashboardCss, /:focus-visible/);
