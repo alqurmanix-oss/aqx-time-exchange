@@ -329,12 +329,11 @@ Deno.serve(async (req: Request) => {
 
   if (route === "/member/reviews") {
     const bookingId = typeof body.booking_id === "string" ? body.booking_id : "";
-    const revieweeId = typeof body.reviewee_id === "string" ? body.reviewee_id : "";
     const rating = Number(body.rating);
     const comment = body.comment === undefined || body.comment === null
       ? null
       : typeof body.comment === "string" ? body.comment.trim() : "__invalid__";
-    if (!UUID_RE.test(bookingId) || !UUID_RE.test(revieweeId) ||
+    if (!UUID_RE.test(bookingId) ||
         !Number.isInteger(rating) || rating < 1 || rating > 5 ||
         (comment !== null && (comment === "__invalid__" || comment.length > 2000))) {
       return json({ ok: false, error: "invalid_review" }, 400);
@@ -342,7 +341,6 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await engine.rpc("aqx_time_exchange_bridge_create_review", {
       p_actor_user_id: userId,
       p_booking_id: bookingId,
-      p_reviewee_id: revieweeId,
       p_rating: rating,
       p_comment: comment,
     });
