@@ -63,3 +63,11 @@ Publishing must obtain a real country selection/profile value. The current embed
 
 ## Protected-file rule
 All new work belongs in supporting files and folders. The live root entry point remains untouched until a separately approved cutover.
+
+## Membership and commercial policy
+- Core membership and the complete time-exchange lifecycle remain free to use: browse, publish offers, request/book services, earn and spend time credits, view balance/ledger, review, and dispute.
+- Paid subscriptions are strictly optional add-on tools: advanced analytics, extended organization/scheduling, and team/institution/network management.
+- No paid tier may sell priority access to time credits, gate completion of a core exchange, or restrict a free member from earning or spending time credits.
+- Time credits are non-monetary service credits: no purchase, sale, cash withdrawal, redemption, or conversion to USD, AQX Wallet funds, or AQX Coin.
+- Subscription names, prices, billing intervals, feature entitlements, and institution limits are not approved yet; do not publish price claims or implement billing until separately approved.
+- Do not add a buy-hours, sell-hours, cash-out-hours, or time-credit top-up endpoint, UI, database flow, or ledger transaction type.
