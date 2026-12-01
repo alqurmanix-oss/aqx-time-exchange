@@ -1,0 +1,39 @@
+# Implementation Roadmap
+
+This is an additive plan. It does not authorize edits to root index.html, CNAME, AQX Identity, or existing authentication/session functions.
+
+## Phase 1 — Foundation
+- Preserve the existing live entrypoint and domain file.
+- Add modular source structure, design tokens, API client, and validation.
+- Inspect and implement the actual centralized AQX Identity session handoff.
+- Add exact-origin CORS for https://time.alqurmanix.com without removing existing origins.
+- Add checks that prevent accidental edits to protected files and prevent secret keys from entering browser assets.
+
+## Phase 2 — Global marketplace
+- Global category and keyword discovery.
+- Country/city, language, and delivery-mode filters backed by validated server-side query support.
+- Pagination, localized dates/time zones, responsive service cards.
+- No Egypt-only assumptions.
+
+## Phase 3 — Member workspace
+- Time balance and ledger history.
+- Publish, pause, close offers.
+- Booking request, accept/decline, start, both-party confirmation, cancellation.
+- Reviews and dispute submission.
+- Clear reserved-credit and disputed states.
+- Strict separation from AQX Wallet/USD.
+
+## Phase 4 — Governance
+- Admin-only dispute review UI using the existing admin-session API.
+- Preserve evidence access controls and decision notes.
+- Review the existing AQX audit model before adding any audit mechanism; avoid competing admin authority.
+- Never mutate ledger rows from the browser.
+
+## Phase 5 — Verification and release
+- Verify DNS/TLS and deployed frontend.
+- Verify CORS preflight and authenticated API calls from the exact domain.
+- Test anonymous catalog and centralized AQX login.
+- In an isolated test environment, execute a two-member full exchange and verify both ledger entries and balances.
+- Test insufficient balance, concurrent requests, schedule conflicts, cancellation, and dispute freeze/resolution.
+- Confirm root index.html and CNAME remain unchanged.
+- Only then propose production cutover.
