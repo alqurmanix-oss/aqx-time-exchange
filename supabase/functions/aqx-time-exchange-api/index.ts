@@ -217,10 +217,6 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 204, headers: corsHeaders });
   }
 
-  if (req.method !== "POST") {
-    return json({ ok: false, error: "method_not_allowed" }, 405);
-  }
-
   const pathname = new URL(req.url).pathname.replace(/\/+$/, "");
   const marker = "/functions/v1/aqx-time-exchange-api";
   const markerIndex = pathname.lastIndexOf(marker);
