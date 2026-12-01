@@ -44,3 +44,9 @@ assert.doesNotMatch(html + js, /type="password"|signInWithPassword|\.signUp\(/i)
 assert.match(js, /sb_publishable_[A-Za-z0-9_-]+/);
 
 console.log("AQX Time Exchange frontend checks passed.");
+
+assert.match(html, /id="membership"/);
+assert.match(html, /التبادل الأساسي مجاني دائمًا/);
+assert.match(html, /لا يمكن شراء الساعات أو بيعها أو سحبها أو تحويلها إلى أموال/);
+assert.match(html, /اختياري ومدفوع/);
+assert.match(html, /الأسعار وحدود كل باقة تُعتمد لاحقًا/);
