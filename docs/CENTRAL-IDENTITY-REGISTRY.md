@@ -19,7 +19,7 @@ Therefore, passing the authoritative central Identity UUID into the existing Tim
 
 Introduce `public.aqx_time_exchange_members` as a minimal, non-authentication registry keyed by the central AQX Identity UUID. It stores no email, password, profile, or independent account state.
 
-After the Edge Function validates the opaque central service-session token, it calls the Engine-side `aqx_time_exchange_member_touch(p_user_id)` RPC. The registry row is then available for the existing Time Exchange foreign keys.
+After the Edge Function validates the opaque central service-session token, it calls the Engine-side `aqx_time_exchange_member_touch(p_user_id)` RPC. The registry row is then available for the existing Time Exchange foreign keys. The registry must never be seeded from the Engine project's `auth.users`, because those UUIDs are not authoritative central identities; registration is exclusively through this validated server-side path.
 
 The draft migration:
 - redirects the seven Time Exchange user foreign keys from Engine `auth.users` to the central member registry;
