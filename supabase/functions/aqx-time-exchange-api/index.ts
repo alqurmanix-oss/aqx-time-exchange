@@ -147,8 +147,12 @@ function rpcFailure(error: { code?: string; message?: string } | null, fallback 
   ];
   const match = known.find(([pattern]) => pattern.test(message));
   if (match) return json({ ok: false, error: match[1] }, match[2]);
+  if (code === "23505") return json({ ok: false, error: "already_submitted" }, 409);
+  if (code === "42501") return json({ ok: false, error: "operation_not_allowed" }, 403);
+  if (code === "22023") return json({ ok: false, error: "invalid_request" }, 400);
+  if (code === "P0002") return json({ ok: false, error: "resource_not_found" }, 404);
   console.error("AQX Time Exchange member RPC failed", code || "unknown");
-  return json({ ok: false, error: fallback }, 400);
+  return json({ ok: false, error: fallback }, 503);
 }
 
 Deno.serve(async (req: Request) => {
@@ -228,15 +232,25 @@ Deno.serve(async (req: Request) => {
     const deliveryMode = typeof body.delivery_mode === "string" ? body.delivery_mode : "online";
     const countryCode = typeof body.country_code === "string" ? body.country_code : null;
     const city = typeof body.city === "string" ? body.city : null;
-    const languages = Array.isArray(body.languages) && body.languages.every((x) => typeof x === "string")
-      ? body.languages as string[]
-      : [];
+    const rawLanguages = body.languages;
+    const languagesValid = rawLanguages === undefined ||
+      (Array.isArray(rawLanguages) && rawLanguages.every((x) => typeof x === "string"));
+    const languages = Array.isArray(rawLanguages) ? rawLanguages as string[] : [];
+    const countryCode = body.country_code === undefined || body.country_code === null
+      ? null
+      : typeof body.country_code === "string" ? body.country_code.trim().toUpperCase() : "__invalid__";
+    const city = body.city === undefined || body.city === null
+      ? null
+      : typeof body.city === "string" ? body.city.trim() : "__invalid__";
 
     if (title.length < 5 || title.length > 140 || description.length < 20 ||
         description.length > 5000 || !UUID_RE.test(categoryId) ||
         !Number.isInteger(duration) || duration < 15 || duration > 480 ||
         duration % 15 !== 0 || !["online", "in_person", "both"].includes(deliveryMode) ||
-        languages.length > 10) {
+        !languagesValid || languages.length > 10 ||
+        (countryCode !== null && !/^[A-Z]{2}$/.test(countryCode)) ||
+        (city !== null && (city === "__invalid__" || city.length > 100)) ||
+        languages.some((language) => language.trim().length < 1 || language.trim().length > 35)) {
       return json({ ok: false, error: "invalid_offer_data" }, 400);
     }
 
@@ -275,9 +289,11 @@ Deno.serve(async (req: Request) => {
     const scheduledStart = scheduledValue && Number.isFinite(Date.parse(scheduledValue))
       ? new Date(scheduledValue).toISOString()
       : null;
-    const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    const notes = body.notes === undefined || body.notes === null
+      ? null
+      : typeof body.notes === "string" ? body.notes.trim() : "__invalid__";
     if (!UUID_RE.test(offerId) || (scheduledValue && !scheduledStart) ||
-        (notes !== null && notes.length > 2000)) {
+        (notes !== null && (notes === "__invalid__" || notes.length > 2000))) {
       return json({ ok: false, error: "invalid_booking_request" }, 400);
     }
     const { data, error } = await engine.rpc("aqx_time_exchange_bridge_request_booking", {
@@ -308,10 +324,12 @@ Deno.serve(async (req: Request) => {
     const bookingId = typeof body.booking_id === "string" ? body.booking_id : "";
     const revieweeId = typeof body.reviewee_id === "string" ? body.reviewee_id : "";
     const rating = Number(body.rating);
-    const comment = typeof body.comment === "string" ? body.comment.trim() : null;
+    const comment = body.comment === undefined || body.comment === null
+      ? null
+      : typeof body.comment === "string" ? body.comment.trim() : "__invalid__";
     if (!UUID_RE.test(bookingId) || !UUID_RE.test(revieweeId) ||
         !Number.isInteger(rating) || rating < 1 || rating > 5 ||
-        (comment !== null && comment.length > 2000)) {
+        (comment !== null && (comment === "__invalid__" || comment.length > 2000))) {
       return json({ ok: false, error: "invalid_review" }, 400);
     }
     const { data, error } = await engine.rpc("aqx_time_exchange_bridge_create_review", {
