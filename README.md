@@ -27,3 +27,6 @@ The member sign-in/session adapter is intentionally not implemented yet. It must
 - [Existing API contract and limitations](docs/API-CONTRACT.md)
 
 The bridge document is a technical design only. No cross-project secrets, database RPCs, Edge Function, callback registration, or production member actions have been deployed.
+
+## Membership and time-credit policy
+The core time-exchange service is free. Optional paid subscriptions may add advanced analytics, organization/scheduling tools, and team/institution features. Time credits are earned only through completed services and can be spent only on other services; they cannot be bought, sold, withdrawn, or converted into money. Subscription prices and final entitlements have not been approved.
