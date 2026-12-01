@@ -1,4 +1,4 @@
-name: Frontend checks
+name: Frontend and bridge checks
 
 on:
   push:
@@ -25,11 +25,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check JavaScript syntax
+      - name: Check frontend JavaScript syntax
         run: node --check app/app.js
 
       - name: Run frontend contract checks
         run: node scripts/verify-frontend.mjs
+
+      - name: Run central bridge scaffold checks
+        run: node scripts/verify-bridge.mjs
 
       - name: Protect root entrypoint and domain file
         if: github.event_name == 'pull_request'
