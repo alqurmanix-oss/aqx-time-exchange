@@ -51,3 +51,14 @@ The proposed bridge is documented in `docs/SERVICE-SESSION-BRIDGE-DESIGN.md`. It
 The AQX-Engine project currently has zero local Auth users, while every Time Exchange member-reference foreign key originally pointed to that separate project's `auth.users` table. Central AQX Identity UUIDs therefore need a dedicated non-authentication member registry before any member write can succeed without creating duplicate local Auth accounts.
 
 The proposed registry and server-only RPC migration are documented in `docs/CENTRAL-IDENTITY-REGISTRY.md` and drafted at `supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql`. This migration has not been applied.
+
+## Proposed central-session API
+
+The new isolated Edge Function routes are staged in `supabase/functions/aqx-time-exchange-api/index.ts`. They are not yet deployed or wired into the browser.
+
+All member routes use `x-aqx-service-session`, resolve the central user ID only on the server, and call server-role-only RPCs. The browser does not submit an actor ID.
+
+See:
+- `docs/BRIDGE-API-IMPLEMENTATION.md`
+- `docs/CENTRAL-IDENTITY-REGISTRY.md`
+- `supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql` (draft only)
