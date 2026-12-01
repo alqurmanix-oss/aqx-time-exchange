@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="بورصة AQX العالمية لتبادل الوقت والمهارات والخدمات.">
+  <title>بورصة الوقت | AQX</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="AQX Time Exchange"><span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>بورصة تبادل الوقت</small></span></a>
+    <nav><a class="nav-link" href="#market">استكشف الخدمات</a><a class="nav-cta" href="#how">كيف تعمل؟</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">اقتصاد تعاوني عالمي</span>
+        <h1>مهارتك تساوي وقتًا.<br><em>ووقتك يفتح فرصًا.</em></h1>
+        <p>قدّم خدمة يحتاجها شخص آخر، واكتسب رصيد وقت تستخدمه للحصول على مهارة مختلفة من أي عضو في مجتمع AQX.</p>
+        <a class="primary" href="#market">اكتشف الخدمات <span aria-hidden="true">←</span></a>
+      </div>
+      <div class="time-visual" aria-label="ساعة خدمة مقابل ساعة رصيد">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="clock"><span>60</span><small>دقيقة</small></div>
+        <div class="visual-note note-top">ساعة تقدمها</div><div class="visual-note note-bottom">ساعة تكتسبها</div>
+      </div>
+    </section>
+    <section id="how" class="principles">
+      <article><span>01</span><h2>قدّم مهارتك</h2><p>شارك خبرتك أو وقتك في خدمة واضحة ومحددة.</p></article>
+      <article><span>02</span><h2>اكسب رصيد وقت</h2><p>كل 60 دقيقة خدمة مكتملة تمنحك ساعة في رصيد الوقت.</p></article>
+      <article><span>03</span><h2>استفد من مهارات غيرك</h2><p>استخدم رصيدك للحصول على خدمة من عضو آخر.</p></article>
+    </section>
+    <section id="market" class="market-section">
+      <div class="section-heading"><div><span class="eyebrow">مجتمع المهارات</span><h2>اكتشف الخدمات</h2><p>ابحث عن المهارة التي تحتاجها، أينما كان مقدمها.</p></div><span id="result-count" class="result-count" aria-live="polite">جارٍ التحميل…</span></div>
+      <div class="search-panel"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="ابحث باسم الخدمة أو المهارة…" autocomplete="off"></label><button id="search-button" class="search-button">بحث</button></div>
+      <div id="categories" class="categories" aria-label="تصنيفات الخدمات"><button class="category active" data-category="">كل المهارات</button></div>
+      <div id="offers" class="offers-grid" aria-live="polite"><div class="state-card">جارٍ تحميل الخدمات…</div></div>
+      <div class="market-foot"><span>رصيد الوقت مستقل تمامًا عن الأموال والمحافظ.</span><span>60 دقيقة خدمة = 1 ساعة رصيد</span></div>
+    </section>
+  </main>
+  <footer><b>AQX TIME</b><span>بورصة عالمية عادلة لتبادل الوقت والمهارات.</span></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
