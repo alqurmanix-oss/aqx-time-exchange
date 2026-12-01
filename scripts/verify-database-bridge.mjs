@@ -36,28 +36,24 @@ const bridgeFunctions = [
 ];
 for (const [name] of bridgeFunctions) {
   const definition = new RegExp(
-    "create or replace function public\\\\." + name + "\\\\([\\\\s\\\\S]*?\\\\$function\\\\$;",
+    String.raw\`create or replace function public\.\${name}\([\s\S]*?\$function\$;\`,
     "i",
   );
-  assert.match(sql, definition, `Missing bridge RPC: ${name}`);
-  assert.match(sql, new RegExp(
-    "revoke all on function public\\\\." + name + "\\\\(",
-    "i",
-  ), `Missing browser-role revoke: ${name}`);
-  assert.match(sql, new RegExp(
-    "grant execute on function public\\\\." + name + "\\\\(",
-    "i",
-  ), `Missing service-role grant: ${name}`);
+  assert.match(sql, definition, \`Missing bridge RPC: \${name}\`);
+  assert.match(sql, new RegExp(String.raw\`revoke all on function public\.\${name}\(\`, "i"),
+    \`Missing browser-role revoke: \${name}\`);
+  assert.match(sql, new RegExp(String.raw\`grant execute on function public\.\${name}\(\`, "i"),
+    \`Missing service-role grant: \${name}\`);
 }
-assert.equal((sql.match(/foreign key \\([^)]*\\) references public\\.aqx_time_exchange_members\\(user_id\\)/gi) ?? []).length, 7,
+assert.equal((sql.match(/foreign key \([^)]*\) references public\.aqx_time_exchange_members\(user_id\)/gi) ?? []).length, 7,
   "All seven user-reference foreign keys must target the central member registry");
 assert.match(sql, /on delete restrict/i,
   "Central member deletion must be blocked while referenced by time-exchange records");
-assert.match(sql, /set_config\\('request\\.jwt\\.claim\\.sub',[^,]+,true\\)/,
+assert.match(sql, /set_config\('request\.jwt\.claim\.sub',[^,]+,true\)/,
   "Actor projection must be transaction-local");
-assert.match(sql, /auth\\.jwt\\(\\)->>'role'/,
+assert.match(sql, /auth\.jwt\(\)->>'role'/,
   "Bridge authorization must verify the original JWT role");
-assert.doesNotMatch(sql, /grant execute on function private\\.aqx_time_exchange_bridge_assert_actor/i,
+assert.doesNotMatch(sql, /grant execute on function private\.aqx_time_exchange_bridge_assert_actor/i,
   "Private actor assertion helper must not be granted directly");
 
 console.log("AQX Time Exchange SQL bridge draft checks passed.");
