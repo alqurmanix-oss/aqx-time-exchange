@@ -13,7 +13,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const corsHeaders = {
   "Access-Control-Allow-Origin": SERVICE_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-aqx-service-session",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Max-Age": "600",
   "Vary": "Origin",
   "Cache-Control": "no-store",
@@ -157,6 +157,57 @@ function rpcFailure(error: { code?: string; message?: string } | null, fallback 
   return json({ ok: false, error: fallback }, 503);
 }
 
+async function publicCatalog(url: URL): Promise<Response> {
+  try {
+    const engine = createEngineClient();
+    const categoryId = url.searchParams.get("category_id") ?? "";
+    const queryText = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
+    const limitValue = Number(url.searchParams.get("limit") ?? "24");
+    const offsetValue = Number(url.searchParams.get("offset") ?? "0");
+    const limit = Number.isInteger(limitValue) ? Math.max(1, Math.min(48, limitValue)) : 24;
+    const offset = Number.isInteger(offsetValue) ? Math.max(0, Math.min(10000, offsetValue)) : 0;
+
+    if (categoryId && !UUID_RE.test(categoryId)) {
+      return json({ ok: false, error: "invalid_category_id" }, 400);
+    }
+
+    const [categories, offers] = await Promise.all([
+      engine.from("aqx_time_exchange_categories")
+        .select("id,slug,name,description,sort_order")
+        .eq("is_active", true)
+        .order("sort_order"),
+      (() => {
+        let query = engine.from("aqx_time_exchange_offers")
+          .select("id,category_id,title,description,delivery_mode,country_code,city,duration_minutes,credits_per_hour,languages,created_at,category:aqx_time_exchange_categories(name,slug)", { count: "exact" })
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .range(offset, offset + limit - 1);
+        if (categoryId) query = query.eq("category_id", categoryId);
+        if (queryText) query = query.ilike("title", "%" + queryText.replace(/[%_]/g, "") + "%");
+        return query;
+      })(),
+    ]);
+
+    if (categories.error || offers.error) {
+      console.error("AQX Time Exchange catalog query failed", categories.error?.code ?? offers.error?.code ?? "unknown");
+      return json({ ok: false, error: "catalog_unavailable" }, 503);
+    }
+
+    // Deliberately omit provider_id and every account identifier from public listings.
+    return json({
+      ok: true,
+      categories: categories.data ?? [],
+      offers: offers.data ?? [],
+      count: offers.count ?? 0,
+      limit,
+      offset,
+    });
+  } catch (error) {
+    console.error("AQX Time Exchange catalog unavailable", error instanceof Error ? error.name : "unknown");
+    return json({ ok: false, error: "catalog_unavailable" }, 503);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (!originAllowed(req)) {
     return json({ ok: false, error: "origin_not_allowed" }, 403);
@@ -175,6 +226,14 @@ Deno.serve(async (req: Request) => {
   const markerIndex = pathname.lastIndexOf(marker);
   if (markerIndex < 0) return json({ ok: false, error: "route_not_found" }, 404);
   const route = pathname.slice(markerIndex + marker.length) || "/";
+
+  if (req.method === "GET" && route === "/catalog") {
+    return await publicCatalog(new URL(req.url));
+  }
+
+  if (req.method !== "POST") {
+    return json({ ok: false, error: "method_not_allowed" }, 405);
+  }
 
   if (route === "/session/check") {
     const actor = await resolveCentralActor(req).catch((error) => {
