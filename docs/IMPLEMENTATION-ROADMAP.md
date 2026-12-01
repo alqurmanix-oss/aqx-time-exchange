@@ -6,7 +6,7 @@ This is an additive plan. It does not authorize edits to root index.html, CNAME,
 - Preserve the existing live entrypoint and domain file.
 - Add modular source structure, design tokens, API client, validation, and accessibility checks.
 - Inspect and document the actual centralized AQX Identity session handoff.
-- Design a server-side bridge that validates the opaque central service-session token and resolves the central user ID without trusting browser input.
+- Design a server-side bridge that validates the opaque central service-session token and resolves the central user ID without trusting browser input.\n- Replace the separate Engine Auth foreign-key dependency with a minimal central-UUID member registry; do not create local Auth accounts.\n- Add server-role-only RPCs that project the trusted actor UUID transaction-locally while preserving the original service_role claim and existing booking invariants.
 - Implement the bridge only after its security review; keep Identity auth files and existing functions unchanged unless separately approved.
 - Keep exact-origin CORS for https://time.alqurmanix.com without removing existing origins.
 - Add checks that prevent accidental edits to protected files and prevent secret keys from entering browser assets.
