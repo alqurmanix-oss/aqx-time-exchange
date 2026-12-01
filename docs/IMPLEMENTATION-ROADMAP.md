@@ -39,3 +39,9 @@ This is an additive plan. It does not authorize edits to root index.html, CNAME,
 - Test insufficient balance, concurrent requests, schedule conflicts, cancellation, and dispute freeze/resolution.
 - Confirm root index.html and CNAME remain unchanged.
 - Only then propose production cutover.
+
+## Commercial policy — binding product invariant
+- Keep the entire core exchange free for every member, including browse, publish, request, book, earn, spend, balance/ledger, reviews, and disputes.
+- Paid subscriptions may provide optional advanced analytics, organization/scheduling tools, and team/institution/network management only.
+- Never implement purchase, sale, cash-out, redemption, or money conversion of time credits. Do not add a paid hour top-up, hour transfer marketplace, or equivalent endpoint.
+- Subscription prices and exact entitlements remain unapproved; do not hard-code proposed prices into the product or enable billing before approval.
