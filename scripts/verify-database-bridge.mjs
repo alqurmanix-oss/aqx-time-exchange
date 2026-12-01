@@ -17,7 +17,7 @@ assert.match(sql, /'is_provider',b\.provider_id=p_actor_user_id/);
 assert.match(sql, /v_expected_reviewee/);
 assert.doesNotMatch(sql, /p_reviewee_id/);
 assert.match(sql, /on conflict\(user_id\) do update/);
-assert.match(sql, /select id from auth\.users/);
+assert.doesNotMatch(sql, /select id from auth\.users|insert into public\.aqx_time_exchange_members\s*\(user_id\)\s*select/i, "Never import identities from the Engine local Auth project");
 assert.match(sql, /revoke all on function public\.aqx_time_exchange_bridge_dashboard/);
 assert.match(sql, /grant execute on function public\.aqx_time_exchange_bridge_dashboard\(uuid\) to service_role/);
 assert.doesNotMatch(sql, /insert into auth\.users|create user|supabase_auth_admin/i);
