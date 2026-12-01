@@ -289,8 +289,6 @@ Deno.serve(async (req: Request) => {
     const deliveryMode = body.delivery_mode === undefined
       ? "online"
       : typeof body.delivery_mode === "string" ? body.delivery_mode : "__invalid__";
-    const countryCode = typeof body.country_code === "string" ? body.country_code : null;
-    const city = typeof body.city === "string" ? body.city : null;
     const rawLanguages = body.languages;
     const languagesValid = rawLanguages === undefined ||
       (Array.isArray(rawLanguages) && rawLanguages.every((x) => typeof x === "string"));
