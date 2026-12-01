@@ -45,3 +45,9 @@ Uses existing AQX admin-session bearer token, not an ordinary member session:
 The current member routes validate a Bearer token with `db.auth.getUser` against the AQX-Engine Supabase Auth project. This is not the opaque `service_session_token` issued by AQX Identity after the central security gate. Until a secure server-side bridge is implemented and reviewed, do not connect member actions to the central service-session handoff and do not enable a second local login/signup flow.
 
 The proposed bridge is documented in `docs/SERVICE-SESSION-BRIDGE-DESIGN.md`. It is a design only: no member API bridge, server-only RPCs, cross-project secrets, or Identity changes have been deployed.
+
+## Central identity compatibility finding
+
+The AQX-Engine project currently has zero local Auth users, while every Time Exchange member-reference foreign key originally pointed to that separate project's `auth.users` table. Central AQX Identity UUIDs therefore need a dedicated non-authentication member registry before any member write can succeed without creating duplicate local Auth accounts.
+
+The proposed registry and server-only RPC migration are documented in `docs/CENTRAL-IDENTITY-REGISTRY.md` and drafted at `supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql`. This migration has not been applied.
