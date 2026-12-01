@@ -16,5 +16,11 @@ Open the subpath `/app/` after the branch is deployed to a preview or Pages envi
 ## Backend
 The frontend reads the existing AQX-Engine Time Exchange catalog API. The current engine remains the backend source of truth for offers, bookings, time-credit balances, ledger entries, and disputes.
 
-## Important
-The member sign-in/session adapter is intentionally not implemented yet. It must use the exact AQX Identity security-check handoff, not direct email/password authentication or a parallel session. See `docs/FRONTEND-ARCHITECTURE.md`.
+## Authentication and security
+The member sign-in/session adapter is intentionally not implemented yet. It must use the exact AQX Identity security-check handoff, not direct email/password authentication or a parallel session.
+
+- [AQX Identity integration findings](docs/AQX-IDENTITY-INTEGRATION.md)
+- [Central service-session bridge design](docs/SERVICE-SESSION-BRIDGE-DESIGN.md)
+- [Existing API contract and limitations](docs/API-CONTRACT.md)
+
+The bridge document is a technical design only. No cross-project secrets, database RPCs, Edge Function, callback registration, or production member actions have been deployed.
