@@ -26,7 +26,7 @@ Path: `supabase/functions/aqx-time-exchange-api/index.ts`
 
 All member operations require the opaque central token in `x-aqx-service-session`. The Edge Function resolves the actor server-side, registers the central UUID in the Engine-side member registry, and then invokes only the server-role-only Time Exchange RPCs. It never accepts a browser-supplied actor UUID and never returns the resolved central UUID.
 
-| Route | Method | Purpose |
+| Route | Method | Purpose |\n|---|---|---|\n| `/catalog` | GET | Public catalog; deliberately omits provider and account IDs |
 |---|---|---|
 | `/session/check` | POST | Validate central session and ensure the internal member registry row exists |
 | `/member/dashboard` | POST | Read balance, bookings, offers, and ledger for the resolved member |
