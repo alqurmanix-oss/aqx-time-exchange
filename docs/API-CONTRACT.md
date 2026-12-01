@@ -62,3 +62,7 @@ See:
 - `docs/BRIDGE-API-IMPLEMENTATION.md`
 - `docs/CENTRAL-IDENTITY-REGISTRY.md`
 - `supabase/migrations/20261201000100_time_exchange_central_identity_bridge.sql` (draft only)
+
+
+## Time-credit monetization restriction
+The public and member APIs must not expose any route to purchase, top up, sell, withdraw, redeem, or convert time credits into money. Time credits are earned through completed services and spent only to receive other services. Core marketplace and member lifecycle features remain free; subscription billing, if introduced later, may cover optional tools only and requires separately approved prices and entitlements.
