@@ -1,6 +1,6 @@
 # Existing AQX Time Exchange API Contract
 
-Backend inspected: AQX-Engine / aqx-engine v87 (1 Dec 2026).
+Backend inspected: AQX-Engine / aqx-engine v88 (1 Dec 2026).
 
 Base URL:
 `https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-engine`
@@ -12,7 +12,7 @@ Returns active categories and matching active offers with count/limit/offset.
 Current search is title-only. Country, city, language, and delivery-mode server filters are not currently exposed.
 
 ## Authenticated member routes
-All require the AQX member access token as Bearer token and the Supabase publishable key as apikey.
+The existing v88 handler requires an AQX-Engine Supabase Auth access token as Bearer token and the Supabase publishable key as apikey.
 
 - GET /time-exchange/dashboard
 - POST /time-exchange/offers
@@ -32,15 +32,16 @@ Uses existing AQX admin-session bearer token, not an ordinary member session:
 - POST /time-exchange/admin/disputes/{id}/resolve
   Body: outcome provider|requester and resolution_note (10–2000 chars).
 
-## Integration gaps to close
-1. Replace the embedded page's direct email/password flow with the real centralized AQX Identity handoff in the new frontend. Inspect the identity contract first; do not invent it.
-2. Add the exact new website origin to the engine's CORS allowlist while retaining every current origin.
-3. Add server-side global discovery filters if product requirements confirm them.
+## Integration gaps and release gates
+1. Replace the embedded page's direct email/password flow with the real centralized AQX Identity handoff in the new frontend. The callback behavior must be verified from the actual security-gate implementation, not inferred.
+2. The exact Time Exchange origin is already included in the active engine CORS allowlist; still verify browser preflight against the deployed endpoint.
+3. Add global discovery filters only after server-side query support is implemented and verified.
 4. Remove the embedded UI's hard-coded EG country on publishing; use a validated member country.
 5. Build a dedicated admin dispute UI only against the existing admin endpoints and session model.
 6. No full two-member end-to-end production exchange has yet been demonstrated. Do not claim the transaction lifecycle is live-tested until it is.
 
-
 ## Authentication caveat
 
-Although these routes exist in the active handler, member routes currently require an access token recognized by the AQX-Engine Supabase Auth project (`db.auth.getUser`). This is not the opaque `service_session_token` issued by AQX Identity after the central security gate. Until a secure server-side bridge is implemented and reviewed, do not connect member actions to the central service-session handoff and do not enable a second local login/signup flow.
+The current member routes validate a Bearer token with `db.auth.getUser` against the AQX-Engine Supabase Auth project. This is not the opaque `service_session_token` issued by AQX Identity after the central security gate. Until a secure server-side bridge is implemented and reviewed, do not connect member actions to the central service-session handoff and do not enable a second local login/signup flow.
+
+The proposed bridge is documented in `docs/SERVICE-SESSION-BRIDGE-DESIGN.md`. It is a design only: no member API bridge, server-only RPCs, cross-project secrets, or Identity changes have been deployed.
