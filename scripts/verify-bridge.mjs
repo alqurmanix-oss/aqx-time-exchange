@@ -17,6 +17,8 @@ assert.match(source, /SUPABASE_SECRET_KEYS/);
 assert.match(source, /p_token_hash_hex/);
 assert.match(source, /p_service_origin/);
 assert.match(source, /p_actor_user_id: userId/);
+assert.match(source, /req\.method === "GET" && route === "\/catalog"/);
+assert.match(source, /Access-Control-Allow-Methods": "GET, POST, OPTIONS"/);
 assert.match(source, /\/member\/dashboard/);
 assert.match(source, /\/member\/offers/);
 assert.match(source, /\/member\/bookings/);
