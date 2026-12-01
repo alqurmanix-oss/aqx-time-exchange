@@ -29,13 +29,24 @@ const demo = {
   requests:[],
   filters:{category:"الكل",query:""}
 };
+const DEMO_STORE_KEY="aqx_time_exchange_demo_sample_data_v1";
+try {
+ const saved=JSON.parse(localStorage.getItem(DEMO_STORE_KEY)||"null");
+ if(saved) for(const key of ["balance","earned","spent","bookings","offers","ledger","reviews","disputes","requests"]) if(saved[key]!==undefined) demo[key]=saved[key];
+} catch {}
+function persistDemo(){
+ try { localStorage.setItem(DEMO_STORE_KEY,JSON.stringify({
+  balance:demo.balance,earned:demo.earned,spent:demo.spent,bookings:demo.bookings,
+  offers:demo.offers,ledger:demo.ledger,reviews:demo.reviews,disputes:demo.disputes,requests:demo.requests
+ })); } catch {}
+}
 const nav=[["dashboard","⌂","نظرة عامة","dashboard.html"],["market","⌕","سوق الخدمات","marketplace.html"],["bookings","▦","حجوزاتي","bookings.html"],["offers","◇","خدماتي المعروضة","offers.html"],["ledger","◷","رصيد الوقت والسجل","time-ledger.html"],["trust","☆","التقييمات والنزاعات","trust-center.html"],["membership","✧","العضوية والمزايا","membership.html"],["account","◎","ملفي الشخصي","account.html"]];
 const page=document.body.dataset.page||"dashboard";
 const titles={dashboard:"لوحة المستخدم",market:"سوق الخدمات",bookings:"حجوزاتي",offers:"خدماتي المعروضة",ledger:"رصيد الوقت والسجل",trust:"التقييمات والنزاعات",membership:"العضوية والمزايا",account:"ملفي الشخصي"};
 const fmt=n=>Number(n).toFixed(2);
 function shell(content){
  const links=nav.map(([key,ico,label,url])=>`<a class="side-link ${page===key?"active":""}" href="./${url}"><span>${ico}</span>${label}</a>`).join("");
- return `<header class="dash-topbar"><a class="brand" href="./dashboard.html"><span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></span></a><div class="top-actions"><span class="demo-chip">● وضع تجريبي · بدون جلسة</span><a class="market-link" href="./marketplace.html">السوق ↗</a></div></header><div class="dashboard-shell"><aside class="sidebar"><a class="member-mini" href="./account.html"><div class="avatar">م</div><div><strong>محمد التجريبي</strong><small>عضو تجريبي · القاهرة</small></div></a><nav class="side-nav" aria-label="القائمة الجانبية">${links}</nav><div class="sidebar-note"><span>مبدأ بورصة الوقت</span><p>ساعة خدمة مكتملة = ساعة رصيد. الوقت ليس نقودًا ولا يُشترى أو يُباع أو يُسحب.</p></div></aside><main id="app-main" class="main-content">${content}<footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>كل البيانات الظاهرة تجريبية ولا تمثل حسابًا حقيقيًا.</span></footer></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+ return `<header class="dash-topbar"><a class="brand" href="./dashboard.html"><span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></span></a><div class="top-actions"><span class="demo-chip">● وضع تجريبي · بدون تسجيل دخول</span><button class="reset-demo" data-reset-demo>إعادة ضبط العرض</button><a class="market-link" href="./marketplace.html">السوق ↗</a></div></header><div class="dashboard-shell"><aside class="sidebar"><a class="member-mini" href="./account.html"><div class="avatar">م</div><div><strong>محمد التجريبي</strong><small>عضو تجريبي · القاهرة</small></div></a><nav class="side-nav" aria-label="القائمة الجانبية">${links}</nav><div class="sidebar-note"><span>مبدأ بورصة الوقت</span><p>ساعة خدمة مكتملة = ساعة رصيد. الوقت ليس نقودًا ولا يُشترى أو يُباع أو يُسحب.</p></div></aside><main id="app-main" class="main-content">${content}<footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>كل البيانات الظاهرة تجريبية ولا تمثل حسابًا حقيقيًا.</span></footer></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
 }
 function head(kicker,title,sub,action=""){return `<div class="page-heading"><div><span class="eyebrow">${kicker}</span><h1>${title}</h1><p>${sub}</p></div>${action}</div>`;}
 function stats(items){return `<section class="metric-grid">${items.map(([label,value,note,ico])=>`<article class="metric-card"><div class="metric-head"><span>${label}</span><b>${ico}</b></div><strong class="metric-value">${value}</strong><small>${note}</small></article>`).join("")}</section>`;}
@@ -81,16 +92,17 @@ function renderMarket(){const grid=$("#service-grid");if(!grid)return;const cont
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){demo.filters.query=e.target.value;renderMarket();const el=$("#market-search");el?.focus();el?.setSelectionRange(el.value.length,el.value.length);}});
 document.addEventListener("change",e=>{if(e.target.id==="market-category"){demo.filters.category=e.target.value;renderMarket();}});
 document.addEventListener("click",e=>{
+ if(e.target.closest("[data-reset-demo]")){localStorage.removeItem(DEMO_STORE_KEY);location.reload();return;}
  const cat=e.target.closest("[data-category]");if(cat){demo.filters.category=cat.dataset.category;document.querySelectorAll("[data-category]").forEach(b=>b.classList.toggle("selected",b.dataset.category===demo.filters.category));renderMarket();return;}
- const req=e.target.closest("[data-request]");if(req){const svc=demo.catalog.find(x=>x.id===req.dataset.request);if(svc){const id="TX-"+(2050+demo.requests.length);demo.requests.push({id,service:svc.name,person:svc.provider,date:"بانتظار تحديد الموعد",hours:svc.hours,status:"طلب تجريبي جديد",kind:"قادمة"});demo.bookings.unshift(demo.requests.at(-1));toast("تم إنشاء طلب تجريبي. راجعه في صفحة حجوزاتي.");req.textContent="تم إرسال الطلب";req.disabled=true;}return;}
- const tog=e.target.closest("[data-toggle-offer]");if(tog){const item=demo.offers.find(x=>x.id===tog.dataset.toggleOffer);item.availability=item.availability==="متاح"?"متوقف":"متاح";toast("تم تحديث حالة العرض التجريبي.");$("#app").innerHTML=shell(offers());return;}
- const cancel=e.target.closest("[data-cancel]");if(cancel){const item=demo.bookings.find(x=>x.id===cancel.dataset.cancel);item.status="ملغي تجريبي";item.kind="سابقة";toast("تم إلغاء الحجز في العرض التجريبي فقط.");$("#app").innerHTML=shell(bookings());return;}
+ const req=e.target.closest("[data-request]");if(req){const svc=demo.catalog.find(x=>x.id===req.dataset.request);if(svc){const id="TX-"+(2050+demo.requests.length);demo.requests.push({id,service:svc.name,person:svc.provider,date:"بانتظار تحديد الموعد",hours:svc.hours,status:"طلب تجريبي جديد",kind:"قادمة"});demo.bookings.unshift(demo.requests.at(-1));persistDemo();toast("تم إنشاء طلب تجريبي. راجعه في صفحة حجوزاتي.");req.textContent="تم إرسال الطلب";req.disabled=true;}return;}
+ const tog=e.target.closest("[data-toggle-offer]");if(tog){const item=demo.offers.find(x=>x.id===tog.dataset.toggleOffer);item.availability=item.availability==="متاح"?"متوقف":"متاح";persistDemo();toast("تم تحديث حالة العرض التجريبي.");$("#app").innerHTML=shell(offers());return;}
+ const cancel=e.target.closest("[data-cancel]");if(cancel){const item=demo.bookings.find(x=>x.id===cancel.dataset.cancel);item.status="ملغي تجريبي";item.kind="سابقة";persistDemo();toast("تم إلغاء الحجز في العرض التجريبي فقط.");$("#app").innerHTML=shell(bookings());return;}
  const prev=e.target.closest("[data-preview]");if(prev){const names=["الإحصائيات المتقدمة","أدوات التنظيم والجدولة","إدارة الفرق والمؤسسات"];const details=["لوحة تعرض نمو الخدمات، الطلبات، ساعات الإنجاز، ومعدلات الإكمال حسب الفترة والتصنيف.","تقويم موحد لإدارة أوقات التوفر، تذكيرات، وتنظيم الحجوزات المتعددة.","مساحة لإضافة أعضاء، توزيع الأدوار، ومتابعة الخدمات على مستوى الفريق أو المؤسسة."];$("#paid-preview").innerHTML="<b>"+names[+prev.dataset.preview]+"</b><p>"+details[+prev.dataset.preview]+"</p><span class='state-pill'>ميزة اختيارية · نموذج تصوري</span>";return;}
  if(e.target.closest("[data-export]")){window.print();return;}
- if(e.target.closest("[data-new-dispute]")){const id="DS-"+String(19+demo.disputes.length).padStart(3,"0");demo.disputes.unshift({id,subject:"طلب مراجعة تجريبي جديد",status:"قيد المراجعة",date:"01 ديسمبر 2026"});toast("تم إنشاء طلب مراجعة تجريبي.");$("#app").innerHTML=shell(trust());return;}
+ if(e.target.closest("[data-new-dispute]")){const id="DS-"+String(19+demo.disputes.length).padStart(3,"0");demo.disputes.unshift({id,subject:"طلب مراجعة تجريبي جديد",status:"قيد المراجعة",date:"01 ديسمبر 2026"});persistDemo();toast("تم إنشاء طلب مراجعة تجريبي.");$("#app").innerHTML=shell(trust());return;}
 });
 document.addEventListener("submit",e=>{
- if(e.target.id==="offer-form"){e.preventDefault();const d=new FormData(e.target);demo.offers.unshift({id:"OF-"+(104+demo.offers.length),name:d.get("name"),category:d.get("category"),duration:+d.get("duration"),availability:"متاح",description:d.get("description")});toast("تمت إضافة الخدمة إلى العروض التجريبية.");$("#app").innerHTML=shell(offers());}
- if(e.target.id==="review-form"){e.preventDefault();const d=new FormData(e.target);demo.reviews.unshift({name:d.get("name"),stars:d.get("stars"),service:"تقييم تجريبي جديد",comment:d.get("comment")});toast("تمت إضافة التقييم إلى العرض التجريبي.");$("#app").innerHTML=shell(trust());}
- if(e.target.id==="profile-form"){e.preventDefault();toast("تم حفظ التعديلات في العرض الحالي فقط.");}
+ if(e.target.id==="offer-form"){e.preventDefault();const d=new FormData(e.target);demo.offers.unshift({id:"OF-"+(104+demo.offers.length),name:d.get("name"),category:d.get("category"),duration:+d.get("duration"),availability:"متاح",description:d.get("description")});persistDemo();toast("تمت إضافة الخدمة إلى العروض التجريبية.");$("#app").innerHTML=shell(offers());}
+ if(e.target.id==="review-form"){e.preventDefault();const d=new FormData(e.target);demo.reviews.unshift({name:d.get("name"),stars:d.get("stars"),service:"تقييم تجريبي جديد",comment:d.get("comment")});persistDemo();toast("تمت إضافة التقييم إلى العرض التجريبي.");$("#app").innerHTML=shell(trust());}
+ if(e.target.id==="profile-form"){e.preventDefault();toast("تم حفظ التعديلات التجريبية في هذا المتصفح.");}
 });
