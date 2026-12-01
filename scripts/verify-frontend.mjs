@@ -13,6 +13,11 @@ const js = read("app/app.js");
 assert.match(html, /<html lang="ar" dir="rtl">/);
 assert.match(html, /<script type="module" src="\.\/app\.js"><\/script>/);
 assert.match(html, /<link rel="stylesheet" href="\.\/styles\.css">/);
+assert.match(html, /class="skip-link" href="#market"/);
+assert.match(html, /class="sr-only">ابحث باسم الخدمة أو المهارة/);
+assert.match(html, /id="search" type="search" maxlength="80"/);
+assert.match(html, /id="offers"[^>]*aria-live="polite"[^>]*aria-busy="true"/);
+assert.match(html, /id="result-count"[^>]*aria-live="polite"/);
 
 for (const id of [
   "search", "search-button", "categories", "offers",
@@ -23,13 +28,18 @@ for (const id of [
 
 assert.match(css, /@media\s*\(/);
 assert.match(css, /:root\s*\{/);
+assert.match(css, /:focus-visible/);
+assert.match(css, /prefers-reduced-motion/);
 assert.match(js, /\/time-exchange\/catalog/);
 assert.match(js, /new AbortController\(\)/);
 assert.match(js, /requestId !== state\.requestId/);
 assert.match(js, /\.slice\(0, 80\)/);
 assert.match(js, /el\.textContent = String\(text\)/);
+assert.match(js, /aria-pressed/);
+assert.match(js, /لا توجد خدمات مطابقة حاليًا/);
 assert.doesNotMatch(js, /\.innerHTML\s*=/i);
 assert.doesNotMatch(js, /service_role|sb_secret_/i);
+assert.doesNotMatch(html + js, /type="password"|signInWithPassword|\.signUp\(/i);
 assert.match(js, /sb_publishable_[A-Za-z0-9_-]+/);
 
 console.log("AQX Time Exchange frontend checks passed.");
