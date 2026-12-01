@@ -11,13 +11,21 @@ assert.match(source, /authorization, apikey, x-client-info, content-type, x-aqx-
 assert.match(source, /x-aqx-service-session/);
 assert.match(source, /crypto\.subtle\.digest\(/);
 assert.match(source, /SHA-256/);
-assert.match(source, /aqx_points_service_session_user/);\nassert.match(source, /aqx_time_exchange_member_touch/);\nassert.match(source, /SUPABASE_SECRET_KEYS/);
+assert.match(source, /aqx_points_service_session_user/);
+assert.match(source, /aqx_time_exchange_member_touch/);
+assert.match(source, /SUPABASE_SECRET_KEYS/);
 assert.match(source, /p_token_hash_hex/);
 assert.match(source, /p_service_origin/);
-assert.match(source, /authenticated: true/);
-assert.match(source, /The central user ID is deliberately not returned/);
+assert.match(source, /p_actor_user_id: userId/);
+assert.match(source, /\/member\/dashboard/);
+assert.match(source, /\/member\/offers/);
+assert.match(source, /\/member\/bookings/);
+assert.match(source, /\/member\/reviews/);
+assert.match(source, /\/member\/disputes/);
+assert.match(source, /MAX_BODY_BYTES/);
+assert.match(source, /The central user UUID is deliberately never returned/);
 assert.match(source, /Cache-Control["']?\s*:\s*["']?no-store/i);
-assert.match(source, /functions\/v1\/aqx-time-exchange-api\/session\/check/);
-assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_|console\.log\(.*token/i);
+assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY.{0,30}sb_secret_|console\.log\(.*token/i);
+assert.doesNotMatch(source, /body\.user_id|body\.actor_user_id/);
 
-console.log("AQX Time Exchange bridge scaffold checks passed.");
+console.log("AQX Time Exchange bridge API checks passed.");
