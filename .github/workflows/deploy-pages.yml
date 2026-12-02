@@ -25,6 +25,21 @@ jobs:
           node --input-type=module --check < auth-guard.js
           node --input-type=module --check < demo.js
           node --input-type=module --check < execution-room.js
+      - name: Validate launch routes and authentication boundaries
+        run: |
+          for page in dashboard marketplace bookings provider-requests offers time-ledger trust-center membership account; do
+            test -f "${page}.html"
+            grep -q "demo.js?v=20261202-launchfix2" "${page}.html"
+          done
+          test -f execution-room.html
+          grep -q "execution-room.js" execution-room.html
+          grep -q "id.alqurmanix.com/login.html" login.html
+          grep -q "service=time-exchange" login.html
+          grep -q "id.alqurmanix.com/signup.html" index.html
+          test ! -f signup.html
+          grep -q "x-aqx-service-session" auth-guard.js
+          grep -Fq 'const $ = selector => document.querySelector(selector);' demo.js
+          grep -q "category_id" demo.js
       - name: Prepare static site
         run: |
           test -f provider-requests.html
