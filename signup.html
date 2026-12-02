@@ -1,37 +1,15 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#fbfaff"><title>إنشاء حساب تجريبي | AQX Time Exchange</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root{font-family:Cairo,Tahoma,sans-serif;color:#292544;background:#fbfaff}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#e6f7fc,transparent 30%),radial-gradient(circle at 90% 20%,#eeeaff,transparent 34%),#fbfaff;display:grid;place-items:center;padding:24px}.wrap{width:min(100%,480px)}.brand{text-align:center;margin-bottom:22px}.logo{margin:auto auto 10px;width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#907ee8,#5541b4);color:white;font:bold 16px Arial;box-shadow:0 9px 22px #6852c933}.brand b{display:block;color:#6852c9;font:900 13px Arial;letter-spacing:1px}.brand small{color:#77778e;font-size:11px}.card{background:#fff;border:1px solid #e9e7f2;border-radius:24px;padding:30px;box-shadow:0 20px 55px #39305e12}.card h1{font-size:25px;margin:0 0 5px}.sub{font-size:12px;color:#77778e;margin:0 0 22px}.field{display:block;margin:14px 0}.field span{display:block;font-size:12px;font-weight:800;margin-bottom:7px}.field input{width:100%;height:48px;border:1px solid #e4e1ef;border-radius:12px;padding:0 13px;font:14px Cairo;background:#fdfcff;color:#292544}.field input:focus{outline:3px solid #e9e5ff;border-color:#8875dc}.btn{width:100%;border:0;border-radius:12px;padding:13px;background:linear-gradient(120deg,#7964d9,#5a45bb);color:white;font:800 13px Cairo;cursor:pointer;margin-top:10px}.note{background:#fff9eb;border:1px solid #f0e5c9;border-radius:12px;padding:12px;font-size:10px;line-height:1.9;color:#7e704d;margin:18px 0}.message{display:none;margin-top:15px;padding:12px;border-radius:12px;font-size:12px;line-height:1.8}.message.ok{display:block;background:#edf8f3;color:#28664f}.message.err{display:block;background:#fff0f0;color:#9c3d3d}.links{text-align:center;font-size:11px;color:#77778e;margin-top:19px}.links a{color:#6651c4;font-weight:800;text-decoration:none}.back{display:block;text-align:center;margin-top:17px;color:#77778e;font-size:11px;text-decoration:none}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0;url=https://id.alqurmanix.com/signup.html?return_to=https%3A%2F%2Ftime.alqurmanix.com%2Fdashboard.html">
+<title>إنشاء حساب AQX | بورصة الوقت</title>
+<script>location.replace("https://id.alqurmanix.com/signup.html?return_to=https%3A%2F%2Ftime.alqurmanix.com%2Fdashboard.html");</script>
 </head>
-<body><main class="wrap">
-<div class="brand"><div class="logo">AQX</div><b>AQX TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></div>
-<section class="card">
-<h1>إنشاء حساب جديد</h1><p class="sub">ابدأ تجربتك في تبادل المهارات والخدمات بالوقت.</p>
-<form id="signupForm">
-<label class="field"><span>الاسم</span><input id="name" autocomplete="name" required maxlength="80" placeholder="اكتب اسمك"></label>
-<label class="field"><span>البريد الإلكتروني</span><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
-<label class="field"><span>كلمة المرور (للعرض التجريبي فقط)</span><input id="password" type="password" autocomplete="new-password" required minlength="6" placeholder="6 أحرف على الأقل"></label>
-<label class="field"><span>تأكيد كلمة المرور</span><input id="confirm" type="password" autocomplete="new-password" required minlength="6" placeholder="أعد كتابة كلمة المرور"></label>
-<button class="btn" type="submit">إنشاء الحساب التجريبي</button>
-</form>
-<div id="message" class="message" role="status" aria-live="polite"></div>
-<div class="note">هذه صفحة عرض تجريبي مستقلة بلا قاعدة بيانات أو اتصال بخادم. تُحفظ بيانات الاسم والبريد محليًا على هذا المتصفح فقط. لا تُحفظ كلمة المرور ولا تُرسل إلى أي جهة، ولا ينتج عن التسجيل حساب AQX حقيقي.</div>
-<div class="links">لديك حساب تجريبي؟ <a href="./login.html">تسجيل الدخول</a></div>
-</section><a class="back" href="./index.html">العودة إلى الصفحة الرئيسية</a>
-</main>
-<script>
-const KEY='aqx_time_exchange_demo_profile_v1';
-document.getElementById('signupForm').addEventListener('submit',function(e){
- e.preventDefault();
- const name=document.getElementById('name').value.trim(),email=document.getElementById('email').value.trim().toLowerCase(),password=document.getElementById('password').value,confirm=document.getElementById('confirm').value,msg=document.getElementById('message');
- if(password!==confirm){msg.className='message err';msg.textContent='كلمتا المرور غير متطابقتين.';return;}
- try{localStorage.setItem(KEY,JSON.stringify({name,email,createdAt:new Date().toISOString()}));}
- catch(err){msg.className='message err';msg.textContent='تعذر حفظ بيانات العرض التجريبي في هذا المتصفح.';return;}
- msg.className='message ok';msg.textContent='تم إنشاء ملف العرض التجريبي محليًا. يمكنك الآن الانتقال إلى صفحة تسجيل الدخول التجريبية.';
-});
-</script></body></html>
+<body style="font-family:Tahoma,Arial,sans-serif;background:#fbfaff;color:#252344;text-align:center;padding:48px 18px;line-height:2">
+<p>جارٍ تحويلك إلى صفحة التسجيل الأساسية الموحدة في AQX…</p>
+<p><a href="https://id.alqurmanix.com/signup.html?return_to=https%3A%2F%2Ftime.alqurmanix.com%2Fdashboard.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p>
+</body>
+</html>
