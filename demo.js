@@ -1,56 +1,32 @@
-const $ = (s,root=document)=>root.querySelector(s);
+import { requireAQXSession } from "./auth-guard.js";
+const auth = await requireAQXSession();
+if (!auth) throw new Error("AQX session required");
+const live = auth.data;
+const api = auth.request;
+const currentUserId = live.user_id;
+const toLocal = v => { if(!v) return ""; const d=new Date(v); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+const bookingStatus = b => b.status==="requested"?"طلب جديد":b.status==="accepted"?(b.scheduled_start?"موعد مقترح":"مقبول · بانتظار تحديد الموعد"):b.status==="completed"?"مكتمل":b.status==="declined"?"مرفوض":b.status==="cancelled"?"ملغي":b.status==="in_progress"?"قيد التنفيذ":b.status==="disputed"?"قيد النزاع":"بانتظار التأكيد";
+const offerTitle = id => live.offers.find(x=>x.id===id)?.title || "خدمة";
 const demo = {
-  balance: 6.5, earned: 18, spent: 11.5,
-  bookings:[
-    {id:"TX-2048",service:"محادثة إنجليزية عملية",person:"سارة محمود",date:"03 ديسمبر 2026 · 17:00",hours:1.5,status:"مؤكد",kind:"قادمة"},
-    {id:"TX-2031",service:"تصميم شعار لمشروع صغير",person:"عمر فؤاد",date:"28 نوفمبر 2026 · مكتملة",hours:2,status:"مكتمل",kind:"سابقة"},
-    {id:"TX-2026",service:"مساعدة في الرياضيات",person:"ليلى حسن",date:"05 ديسمبر 2026 · 15:30",hours:1,status:"بانتظار التأكيد",kind:"قادمة"}
-  ],
-  offers:[
-    {id:"OF-101",name:"مراجعة وتحرير السيرة الذاتية",category:"كتابة ومهارات",duration:1.5,availability:"متاح",description:"مراجعة السيرة الذاتية وتحسين الصياغة وترتيب الخبرات."},
-    {id:"OF-102",name:"أساسيات Excel للمبتدئين",category:"تعليم",duration:1,availability:"متاح",description:"شرح عملي للجداول والصيغ الأساسية."},
-    {id:"OF-103",name:"تصميم منشورات اجتماعية",category:"تصميم",duration:2,availability:"متوقف",description:"تصميم مجموعة منشورات بسيطة."}
-  ],
-  ledger:[
-    {date:"28 نوفمبر 2026",type:"اكتساب",detail:"تنفيذ تصميم شعار",change:"+2.00",balance:"6.50"},
-    {date:"24 نوفمبر 2026",type:"استخدام",detail:"جلسة تعلم لغة",change:"−1.50",balance:"4.50"},
-    {date:"20 نوفمبر 2026",type:"اكتساب",detail:"مراجعة ملف تعريفي",change:"+3.00",balance:"6.00"}
-  ],
-  reviews:[{name:"سارة محمود",stars:"★★★★★",service:"مراجعة ملف تعريفي",comment:"تعاون ممتاز والتزام بالموعد."},{name:"كريم عادل",stars:"★★★★☆",service:"جلسة Excel",comment:"شرح واضح ومفيد."}],
-  disputes:[{id:"DS-018",subject:"تعديل موعد جلسة",status:"تم الحل",date:"22 نوفمبر 2026"}],
-  catalog:[
-    {id:"SV-01",name:"محادثة إنجليزية عملية",category:"لغات",provider:"سارة محمود",rating:"4.9",reviews:28,hours:1.5,description:"تدريب محادثة للمستوى المتوسط مع تصحيح عملي."},
-    {id:"SV-02",name:"تصميم شعار لمشروع صغير",category:"تصميم",provider:"عمر فؤاد",rating:"4.8",reviews:19,hours:2,description:"تصميم شعار أولي مع جولتي تعديل."},
-    {id:"SV-03",name:"شرح Excel للمبتدئين",category:"تعليم",provider:"مريم علي",rating:"5.0",reviews:34,hours:1,description:"تطبيق عملي على الجداول والصيغ الأساسية."},
-    {id:"SV-04",name:"إعداد خطة محتوى",category:"أعمال",provider:"يوسف سامي",rating:"4.7",reviews:16,hours:2,description:"خطة محتوى أسبوعية قابلة للتنفيذ."},
-    {id:"SV-05",name:"مساعدة في الرياضيات",category:"تعليم",provider:"ليلى حسن",rating:"4.9",reviews:22,hours:1,description:"مراجعة مسائل ومفاهيم دراسية."},
-    {id:"SV-06",name:"ترجمة صفحة قصيرة",category:"لغات",provider:"نور خالد",rating:"4.8",reviews:12,hours:1.5,description:"ترجمة واضحة ومراجعة لغوية."},
-    {id:"SV-07",name:"مراجعة وتحرير السيرة الذاتية",category:"كتابة ومهارات",provider:"محمد التجريبي",rating:"4.9",reviews:7,hours:1.5,description:"مراجعة السيرة الذاتية وتحسين الصياغة وترتيب الخبرات."}
-  ],
-  requests:[],
-  inboundRequests:[
-    {id:"IN-3001",service:"مراجعة وتحرير السيرة الذاتية",requester:"أحمد سمير",requesterRating:"4.8",hours:1.5,created:"01 ديسمبر 2026 · 14:20",note:"أحتاج مراجعة السيرة الذاتية قبل التقديم لوظيفة جديدة.",status:"طلب جديد",appointment:""}
-  ],
-  filters:{category:"الكل",query:""}
+ balance:live.balance, earned:live.earned, spent:live.spent,
+ bookings:live.bookings.map(b=>({id:b.id,service:offerTitle(b.offer_id),person:(b.requester_id===currentUserId?b.provider_id:b.requester_id).slice(0,8),date:b.scheduled_start?new Date(b.scheduled_start).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}):"لم يحدد بعد",hours:b.duration_minutes/60,status:bookingStatus(b),kind:["requested","accepted","in_progress","awaiting_confirmation","disputed"].includes(b.status)?"قادمة":"سابقة",raw:b})),
+ offers:live.offers.filter(x=>x.provider_id===currentUserId).map(x=>({id:x.id,name:x.title,category:x.category?.name||"—",duration:x.duration_minutes/60,availability:x.status==="active"?"متاح":"متوقف",description:x.description,raw:x})),
+ ledger:live.ledger.map(x=>({date:new Date(x.created_at).toLocaleDateString("ar-EG"),type:x.entry_type==="earned"?"اكتساب":"استخدام",detail:x.description||"حركة رصيد",change:(Number(x.amount)>=0?"+":"")+Number(x.amount).toFixed(2),balance:"—"})),
+ reviews:live.reviews.map(x=>({name:x.reviewer_id.slice(0,8),stars:"★".repeat(x.rating)+"☆".repeat(5-x.rating),service:"حجز مكتمل",comment:x.comment||""})),
+ disputes:live.disputes.map(x=>({id:x.id,subject:x.reason,status:x.status,date:new Date(x.created_at).toLocaleDateString("ar-EG")})),
+ catalog:live.offers.filter(x=>x.status==="active").map(x=>({id:x.id,name:x.title,category:x.category?.name||"خدمات",provider:x.provider_id.slice(0,8),rating:"—",reviews:0,hours:x.duration_minutes/60,description:x.description,provider_id:x.provider_id})),
+ requests:live.bookings.filter(x=>x.requester_id===currentUserId),
+ inboundRequests:live.bookings.filter(x=>x.provider_id===currentUserId).map(x=>({id:x.id,service:offerTitle(x.offer_id),requester:x.requester_id.slice(0,8),requesterRating:"—",hours:x.duration_minutes/60,created:new Date(x.created_at).toLocaleString("ar-EG"),note:x.notes||"—",status:bookingStatus(x),appointment:toLocal(x.scheduled_start)})),
+ filters:{category:"الكل",query:""}
 };
-const DEMO_STORE_KEY="aqx_time_exchange_demo_sample_data_v1";
-try {
- const saved=JSON.parse(localStorage.getItem(DEMO_STORE_KEY)||"null");
- if(saved) for(const key of ["balance","earned","spent","bookings","offers","ledger","reviews","disputes","requests","inboundRequests"]) if(saved[key]!==undefined) demo[key]=saved[key];
-} catch {}
-function persistDemo(){
- try { localStorage.setItem(DEMO_STORE_KEY,JSON.stringify({
-  balance:demo.balance,earned:demo.earned,spent:demo.spent,bookings:demo.bookings,
-  offers:demo.offers,ledger:demo.ledger,reviews:demo.reviews,disputes:demo.disputes,requests:demo.requests,inboundRequests:demo.inboundRequests
- })); } catch {}
-}
+function persistDemo(){}
 const nav=[["dashboard","⌂","نظرة عامة","dashboard.html"],["market","⌕","سوق الخدمات","marketplace.html"],["bookings","▦","حجوزاتي","bookings.html"],["inbox","↙","الطلبات الواردة","provider-requests.html"],["offers","◇","خدماتي المعروضة","offers.html"],["ledger","◷","رصيد الوقت والسجل","time-ledger.html"],["trust","☆","التقييمات والنزاعات","trust-center.html"],["membership","✧","العضوية والمزايا","membership.html"],["account","◎","ملفي الشخصي","account.html"]];
 const page=document.body.dataset.page||"dashboard";
 const titles={dashboard:"لوحة المستخدم",market:"سوق الخدمات",bookings:"حجوزاتي",inbox:"الطلبات الواردة",offers:"خدماتي المعروضة",ledger:"رصيد الوقت والسجل",trust:"التقييمات والنزاعات",membership:"العضوية والمزايا",account:"ملفي الشخصي"};
 const fmt=n=>Number(n).toFixed(2);
 function shell(content){
  const links=nav.map(([key,ico,label,url])=>`<a class="side-link ${page===key?"active":""}" href="./${url}"><span>${ico}</span>${label}</a>`).join("");
- return `<header class="dash-topbar"><button class="menu-toggle" type="button" data-menu-toggle aria-label="فتح القائمة الجانبية" aria-expanded="false">☰</button><a class="brand" href="./dashboard.html"><span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></span></a><div class="top-actions"><span class="demo-chip">● وضع تجريبي · بدون تسجيل دخول</span><button class="reset-demo" data-reset-demo>إعادة ضبط العرض</button><a class="market-link" href="./marketplace.html">السوق ↗</a></div></header><div class="dashboard-shell"><aside class="sidebar" id="member-sidebar"><a class="member-mini" href="./account.html"><div class="avatar">م</div><div><strong>محمد التجريبي</strong><small>عضو تجريبي · القاهرة</small></div></a><nav class="side-nav" aria-label="القائمة الجانبية">${links}</nav><div class="sidebar-note"><span>مبدأ بورصة الوقت</span><p>ساعة خدمة مكتملة = ساعة رصيد. الوقت ليس نقودًا ولا يُشترى أو يُباع أو يُسحب.</p></div></aside><button class="sidebar-scrim" type="button" data-menu-close aria-label="إغلاق القائمة الجانبية"></button><main id="app-main" class="main-content">${content}<footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>كل البيانات الظاهرة تجريبية ولا تمثل حسابًا حقيقيًا.</span></footer></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+ return `<header class="dash-topbar"><button class="menu-toggle" type="button" data-menu-toggle aria-label="فتح القائمة الجانبية" aria-expanded="false">☰</button><a class="brand" href="./dashboard.html"><span class="brand-mark">AQX</span><span><b>TIME EXCHANGE</b><small>بورصة الوقت العالمية</small></span></a><div class="top-actions"><span class="demo-chip">● جلسة AQX محمية</span><button class="reset-demo" data-reset-demo>خروج آمن</button><a class="market-link" href="./marketplace.html">السوق ↗</a></div></header><div class="dashboard-shell"><aside class="sidebar" id="member-sidebar"><a class="member-mini" href="./account.html"><div class="avatar">م</div><div><strong>عضو AQX</strong><small>حساب AQX موثق</small></div></a><nav class="side-nav" aria-label="القائمة الجانبية">${links}</nav><div class="sidebar-note"><span>مبدأ بورصة الوقت</span><p>ساعة خدمة مكتملة = ساعة رصيد. الوقت ليس نقودًا ولا يُشترى أو يُباع أو يُسحب.</p></div></aside><button class="sidebar-scrim" type="button" data-menu-close aria-label="إغلاق القائمة الجانبية"></button><main id="app-main" class="main-content">${content}<footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>البيانات مرتبطة بمحرك بورصة الوقت.</span></footer></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>`;
 }
 function head(kicker,title,sub,action=""){return `<div class="page-heading"><div><span class="eyebrow">${kicker}</span><h1>${title}</h1><p>${sub}</p></div>${action}</div>`;}
 function stats(items){return `<section class="metric-grid">${items.map(([label,value,note,ico])=>`<article class="metric-card"><div class="metric-head"><span>${label}</span><b>${ico}</b></div><strong class="metric-value">${value}</strong><small>${note}</small></article>`).join("")}</section>`;}
@@ -59,11 +35,11 @@ function market(){
  const cats=["الكل","تعليم","لغات","تصميم","أعمال"];
  const shown=demo.catalog.filter(x=>(demo.filters.category==="الكل"||x.category===demo.filters.category)&&((x.name+" "+x.description+" "+x.provider).includes(demo.filters.query)));
  return head("تبادل المهارات والخبرات","سوق الخدمات","اكتشف خدمة مناسبة، اطلبها، واتفق على موعد مع مقدمها.",'<a class="primary-action" href="./offers.html">اعرض خدمتك ←</a>')+
- `<section class="panel search-panel"><div class="search-row"><input id="market-search" type="search" placeholder="ابحث عن خدمة أو مهارة…" value="${demo.filters.query}"><select id="market-category">${cats.map(c=>`<option ${demo.filters.category===c?"selected":""}>${c}</option>`).join("")}</select><span class="result-count">${shown.length} خدمات</span></div><div class="category-chips">${cats.map(c=>`<button class="chip ${demo.filters.category===c?"selected":""}" data-category="${c}">${c}</button>`).join("")}</div></section><section class="service-grid" id="service-grid">${shown.map(x=>`<article class="service-card"><div class="service-top"><span class="service-category">${x.category}</span><span class="rating">★ ${x.rating} <small>(${x.reviews})</small></span></div><h2>${x.name}</h2><p>${x.description}</p><div class="provider-line"><span class="mini-avatar">${x.provider.slice(0,1)}</span><span>مقدم الخدمة<strong>${x.provider}</strong></span></div><div class="service-bottom"><span><b>${fmt(x.hours)}</b> ساعة خدمة</span><button class="primary-action small" data-request="${x.id}">اطلب الخدمة</button></div></article>`).join("")||'<div class="panel empty-state">لا توجد خدمات مطابقة. جرّب كلمة بحث أخرى.</div>'}</section><p class="demo-footnote">الطلب التجريبي يضيف حجزًا داخل هذه الصفحة فقط؛ لا يرسل طلبًا حقيقيًا ولا يخصم رصيدًا فعليًا.</p>`;
+ `<section class="panel search-panel"><div class="search-row"><input id="market-search" type="search" placeholder="ابحث عن خدمة أو مهارة…" value="${demo.filters.query}"><select id="market-category">${cats.map(c=>`<option ${demo.filters.category===c?"selected":""}>${c}</option>`).join("")}</select><span class="result-count">${shown.length} خدمات</span></div><div class="category-chips">${cats.map(c=>`<button class="chip ${demo.filters.category===c?"selected":""}" data-category="${c}">${c}</button>`).join("")}</div></section><section class="service-grid" id="service-grid">${shown.map(x=>`<article class="service-card"><div class="service-top"><span class="service-category">${x.category}</span><span class="rating">★ ${x.rating} <small>(${x.reviews})</small></span></div><h2>${x.name}</h2><p>${x.description}</p><div class="provider-line"><span class="mini-avatar">${x.provider.slice(0,1)}</span><span>مقدم الخدمة<strong>${x.provider}</strong></span></div><div class="service-bottom"><span><b>${fmt(x.hours)}</b> ساعة خدمة</span><button class="primary-action small" data-request="${x.id}">اطلب الخدمة</button></div></article>`).join("")||'<div class="panel empty-state">لا توجد خدمات مطابقة. جرّب كلمة بحث أخرى.</div>'}</section><p class="demo-footnote">يُرسل الطلب إلى محرك بورصة الوقت ويُسجل في قاعدة البيانات.</p>`;
 }
 function dashboard(){
  return head("أهلاً بك في مجتمع AQX","مساحة العضو","تابع نشاطك، رصيدك، خدماتك، وحجوزاتك من مكان واحد.",'<a class="primary-action" href="./marketplace.html">اكتشف الخدمات ←</a>')+
- '<div class="demo-banner"><b>عرض تجريبي تفاعلي</b><span>تستخدم الصفحة بيانات افتراضية بالكامل، ولا تحتاج إلى جلسة أو تسجيل دخول.</span></div>'+
+ '<div class="demo-banner"><b>حساب AQX مباشر</b><span>تستخدم الصفحة جلسة AQX مركزية وبيانات قاعدة البيانات الفعلية.</span></div>'+
  stats([["رصيد الوقت المتاح",fmt(demo.balance)+" س","متاح للاستخدام في الخدمات","◷"],["حجوزات قادمة","2","مواعيد وطلبات نشطة","▦"],["خدمات منشورة",demo.offers.length,"خدماتك في السوق","◇"],["إجمالي الوقت المكتسب",fmt(demo.earned)+" س","من خدمات مكتملة","✧"]])+
  '<section class="content-grid"><article class="panel"><div class="panel-heading"><div><span class="eyebrow">القادم</span><h2>الحجوزات القادمة</h2></div><a href="./bookings.html">كل الحجوزات ←</a></div>'+table(["الخدمة","الطرف الآخر","الموعد","الحالة"],demo.bookings.filter(x=>x.kind==="قادمة").map(x=>`<tr><td>${x.service}</td><td>${x.person}</td><td>${x.date}</td><td><span class="state-pill">${x.status}</span></td></tr>`))+'</article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">آخر نشاط</span><h2>حركة رصيد الوقت</h2></div><a href="./time-ledger.html">السجل الكامل ←</a></div>'+table(["العملية","التفاصيل","التغيير"],demo.ledger.slice(0,3).map(x=>`<tr><td>${x.type}</td><td>${x.detail}</td><td class="positive">${x.change}</td></tr>`))+'</article></section>'+
  '<section class="quick-pages">'+nav.slice(1).map(([k,ico,label,url])=>`<a class="quick-page" href="./${url}"><span>${ico}</span><div><b>${label}</b><small>افتح صفحة ${label}</small></div><i>←</i></a>`).join("")+'</section>';
@@ -103,6 +79,24 @@ function toast(msg){const el=$("#toast");if(!el)return;el.textContent=msg;el.cla
 function renderMarket(){const grid=$("#service-grid");if(!grid)return;const content=market();const tmp=document.createElement("div");tmp.innerHTML=content;const fresh=tmp.querySelector("#service-grid");grid.replaceWith(fresh);const count=tmp.querySelector(".result-count");$(".result-count")?.replaceWith(count);}
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){demo.filters.query=e.target.value;renderMarket();const el=$("#market-search");el?.focus();el?.setSelectionRange(el.value.length,el.value.length);}});
 document.addEventListener("change",e=>{if(e.target.id==="market-category"){demo.filters.category=e.target.value;renderMarket();}});
+document.addEventListener("click",async e=>{
+ const logout=e.target.closest("[data-reset-demo]"); if(logout){e.preventDefault();e.stopImmediatePropagation();sessionStorage.removeItem("aqx_time_exchange_service_session");location.replace("https://id.alqurmanix.com/login.html?return_to="+encodeURIComponent(location.origin+"/dashboard.html"));return;}
+ const request=e.target.closest("[data-request]"); if(request){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("request_booking",{offer_id:request.dataset.request,notes:prompt("تفاصيل طلب الخدمة (اختياري):")||""});if(r?.success){toast("تم إرسال الطلب وحفظه في قاعدة البيانات.");location.reload();}else toast(r?.error||"تعذر إرسال الطلب");}catch(x){toast(x.message);}return;}
+ const accept=e.target.closest("[data-incoming-accept]"); if(accept){e.preventDefault();e.stopImmediatePropagation();await updateBooking(accept.dataset.incomingAccept,"accept");return;}
+ const reject=e.target.closest("[data-incoming-reject]"); if(reject){e.preventDefault();e.stopImmediatePropagation();await updateBooking(reject.dataset.incomingReject,"decline");return;}
+ const schedule=e.target.closest("[data-incoming-schedule]"); if(schedule){e.preventDefault();e.stopImmediatePropagation();const value=document.querySelector('[data-appointment-input="'+schedule.dataset.incomingSchedule+'"]')?.value;if(!value){toast("اختر موعدًا أولًا.");return;}try{const r=await api("schedule_booking",{booking_id:schedule.dataset.incomingSchedule,scheduled_start:new Date(value).toISOString()});if(r?.success){toast("تم حفظ الموعد في قاعدة البيانات.");location.reload();}else toast(r?.error||"تعذر تحديد الموعد");}catch(x){toast(x.message);}return;}
+ const complete=e.target.closest("[data-incoming-complete]"); if(complete){e.preventDefault();e.stopImmediatePropagation();await updateBooking(complete.dataset.incomingComplete,"confirm");return;}
+ const toggle=e.target.closest("[data-toggle-offer]"); if(toggle){e.preventDefault();e.stopImmediatePropagation();const x=demo.offers.find(o=>o.id===toggle.dataset.toggleOffer);try{const r=await api("update_offer",{id:x.id,status:x.availability==="متاح"?"paused":"active"});if(r?.success){toast("تم تحديث حالة الخدمة.");location.reload();}else toast(r?.error||"تعذر تحديث الخدمة");}catch(err){toast(err.message);}return;}
+ const cancel=e.target.closest("[data-cancel]"); if(cancel){e.preventDefault();e.stopImmediatePropagation();await updateBooking(demo.bookings.find(x=>x.id===cancel.dataset.cancel)?.id,"cancel");return;}
+ const dispute=e.target.closest("[data-new-dispute]"); if(dispute){e.preventDefault();e.stopImmediatePropagation();const choices=live.bookings.filter(b=>["accepted","in_progress","awaiting_confirmation"].includes(b.status));if(!choices.length){toast("لا يوجد حجز مؤهل لفتح نزاع.");return;}const id=prompt("أدخل رقم الحجز من صفحة حجوزاتي:\n"+choices.map(b=>b.id+" — "+offerTitle(b.offer_id)).join("\n"));if(!id)return;const reason=prompt("اكتب سبب النزاع:");if(!reason)return;try{const r=await api("open_dispute",{booking_id:id,reason});if(r?.success){toast("تم تسجيل النزاع.");location.reload();}else toast(r?.error||"تعذر فتح النزاع");}catch(x){toast(x.message);}return;}
+},true);
+async function updateBooking(id,action){if(!id)return;try{const r=await api("update_booking",{booking_id:id,booking_action:action});if(r?.success){toast("تم تحديث الحجز.");location.reload();}else toast(r?.error||"تعذر تحديث الحجز");}catch(x){toast(x.message);}}
+document.addEventListener("submit",async e=>{
+ const f=e.target;
+ if(f.id==="offer-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f),cat=live.categories.find(x=>x.name===v.get("category"));try{const r=await api("create_offer",{title:v.get("name"),category_id:cat?.id,duration_minutes:Math.round(Number(v.get("duration"))*60),description:v.get("description"),delivery_mode:"online"});if(r?.success){toast("تم نشر الخدمة في السوق.");location.reload();}else toast(r?.error||"تعذر نشر الخدمة");}catch(x){toast(x.message);}return;}
+ if(f.id==="review-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);let id=v.get("booking_id");if(!id){const done=live.bookings.filter(b=>b.status==="completed");id=prompt("أدخل رقم الحجز المكتمل:\n"+done.map(b=>b.id+" — "+offerTitle(b.offer_id)).join("\n"));}if(!id)return;const rating=(String(v.get("stars")||"★★★★★").match(/★/g)||[]).length;try{const r=await api("create_review",{booking_id:id,rating,comment:v.get("comment")});if(r?.success){toast("تم إرسال التقييم.");location.reload();}else toast(r?.error||"تعذر إرسال التقييم");}catch(x){toast(x.message);}return;}
+ if(f.id==="profile-form"){e.preventDefault();e.stopImmediatePropagation();toast("بيانات الهوية الأساسية تُدار من حساب AQX المركزي.");return;}
+},true);
 document.addEventListener("click",e=>{
  const menuToggle=e.target.closest("[data-menu-toggle]");if(menuToggle){const sidebar=$("#member-sidebar");const opened=sidebar?.classList.toggle("is-open")||false;menuToggle.setAttribute("aria-expanded",String(opened));document.body.classList.toggle("menu-open",opened);return;}
  if(e.target.closest("[data-menu-close]")){$("#member-sidebar")?.classList.remove("is-open");document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded","false");document.body.classList.remove("menu-open");return;}
