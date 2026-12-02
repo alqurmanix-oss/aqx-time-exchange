@@ -10,7 +10,7 @@ function goLogin(reason=""){try{sessionStorage.removeItem(TOKEN_KEY);sessionStor
 function captureHandoff(){
  const params=new URLSearchParams(location.hash.replace(/^#/,""));
  for(const [key,value] of params.entries()){
-  if(value && /service.*session|session.*service/i.test(key.replace(/[^a-z]/gi,"")) || (value&&["service_session_token","aqx_service_session_token"].includes(key))){
+  if(value && /service|session/i.test(key.replace(/[^a-z]/gi,"")) || (value&&["service_session_token","aqx_service_session_token"].includes(key))){
    sessionStorage.setItem(TOKEN_KEY,value);token=value;break;
   }
  }
