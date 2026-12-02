@@ -2,6 +2,7 @@ import { requireAQXSession } from "./auth-guard.js?v=20261202-launchfix1";
 const auth = await requireAQXSession();
 if (!auth) throw new Error("AQX session required");
 const live = auth.data;
+const $ = selector => document.querySelector(selector);
 const api = auth.request;
 const currentUserId = live.user_id;
 const toLocal = v => { if(!v) return ""; const d=new Date(v); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
