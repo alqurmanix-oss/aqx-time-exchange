@@ -29,7 +29,7 @@ async function call(action,payload={}){
  const data=await response.json().catch(()=>({error:"INVALID_SERVER_RESPONSE"}));
  if(response.status===401||response.status===403||response.status===410){goLogin("session-invalid");return null;}
  if(!response.ok)throw new Error(data.error||"تعذر تنفيذ الطلب");
- touch();return data;
+ return data;
 }
 export async function requireAQXSession(){
  captureHandoff();
