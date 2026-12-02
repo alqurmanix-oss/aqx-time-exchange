@@ -1,4 +1,4 @@
-import { requireAQXSession } from "./auth-guard.js?v=20261202-secure4";
+import { requireAQXSession } from "./auth-guard.js?v=20261202-launchfix1";
 const auth=await requireAQXSession();if(!auth)throw new Error("AQX session required");
 const userId=auth.userId,api=auth.request,$=s=>document.querySelector(s);
 const bookingId=new URLSearchParams(location.search).get("booking")||"";
