@@ -21,6 +21,9 @@ function installIdleGuard(){
  const activity=()=>touch();
  ["pointerdown","keydown","touchstart","scroll","click"].forEach(n=>addEventListener(n,activity,{passive:true}));
  touch();
+ const enforceIdle=()=>{const last=Number(sessionStorage.getItem(LAST_KEY)||0);if(!last||Date.now()-last>IDLE_MS)goLogin("idle-timeout");};
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)enforceIdle();});
+ addEventListener("focus",enforceIdle);
  idleTimer=setInterval(()=>{const last=Number(sessionStorage.getItem(LAST_KEY)||0);if(!last||Date.now()-last>IDLE_MS){clearInterval(idleTimer);goLogin("idle-timeout");}},15000);
  addEventListener("pagehide",()=>clearInterval(idleTimer),{once:true});
 }
