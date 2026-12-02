@@ -44,7 +44,7 @@ export async function requireAQXSession(){
  window.aqxTimeExchangeRequest=call;
  try{
   const data=await call("bootstrap");
-  if(!data||data.success!==true)return null;
+  if(!data||data.success!==true){document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#fff;color:#26304a;font-family:system-ui;text-align:center;padding:24px"><section><h1>تعذر تحميل حسابك</h1><p>لم يرجع محرك بورصة الوقت بيانات صالحة. أعد المحاولة، وإذا استمرت المشكلة سجّل الدخول من جديد.</p><button onclick="location.reload()">إعادة المحاولة</button> <a href="https://id.alqurmanix.com/login.html?return_to=https%3A%2F%2Ftime.alqurmanix.com%2Fdashboard.html">تسجيل الدخول</a></section></main>';return null;}
   document.documentElement.dataset.aqxAuthenticated="true";
   return {data,userId:data.user_id,request:call};
  }catch(error){
