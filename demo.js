@@ -53,8 +53,16 @@ function providerRequests(){
  '<p class="demo-footnote">تُدار الطلبات والحجوزات عبر محرك بورصة الوقت وقاعدة البيانات.</p>';
 }
 function bookings(){
- const rows=demo.bookings.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.service}</td><td>${x.person}</td><td>${x.date}</td><td>${fmt(x.hours)} س</td><td><span class="state-pill">${x.status}</span></td><td>${x.kind==="قادمة"?`<button class="text-action" data-cancel="${x.id}">إلغاء الحجز</button>`:"—"}</td></tr>`);
- return head("إدارة المواعيد","حجوزاتي","طلبات واردة وصادرة، حجوزات قادمة، وسجل الخدمات المكتملة.")+stats([["كل الحجوزات",demo.bookings.length,"تجريبي","▦"],["قادمة",demo.bookings.filter(x=>x.kind==="قادمة").length,"تحتاج متابعة","◷"],["مكتملة",demo.bookings.filter(x=>x.status==="مكتمل").length,"خدمات تم تنفيذها","✓"],["طلبات جديدة",demo.requests.length,"من سوق الخدمات","＋"]])+'<section class="panel"><div class="panel-heading"><div><span class="eyebrow">كل الأنشطة</span><h2>قائمة الحجوزات</h2></div><a href="./marketplace.html">اطلب خدمة جديدة ←</a></div>'+table(["رقم","الخدمة","مقدم/طالب الخدمة","الموعد","المدة","الحالة","إجراء"],rows)+'</section><div class="demo-footnote">إجراءات الحجز تُنفذ على قاعدة البيانات وتخضع لصلاحيات طرفي الحجز.</div>';
+ const rows=demo.bookings.map(x=>{
+  const raw=x.raw||{},actions=[];
+  if(["requested","accepted"].includes(raw.status))actions.push('<button class="text-action" data-cancel="'+x.id+'">إلغاء الحجز</button>');
+  if(["in_progress","awaiting_confirmation"].includes(raw.status))actions.push('<button class="text-action" data-booking-confirm="'+x.id+'">تأكيد الإتمام</button>');
+  actions.push('<a class="text-action" href="./execution-room.html?booking='+x.id+'">غرفة التنفيذ</a>');
+  return '<tr><td><b>'+x.id.slice(0,8)+'</b></td><td>'+x.service+'</td><td>'+x.person+'</td><td>'+x.date+'</td><td>'+fmt(x.hours)+' س</td><td><span class="state-pill">'+x.status+'</span></td><td>'+actions.join(' · ')+'</td></tr>';
+ });
+ return head("إدارة المواعيد","حجوزاتي","طلبات واردة وصادرة، حجوزات قادمة، وسجل الخدمات المكتملة.")+
+ stats([["كل الحجوزات",demo.bookings.length,"سجلات فعلية","▦"],["قادمة",demo.bookings.filter(x=>x.kind==="قادمة").length,"تحتاج متابعة","◷"],["مكتملة",demo.bookings.filter(x=>x.status==="مكتمل").length,"خدمات تم تنفيذها","✓"],["طلبات صادرة",demo.requests.length,"من سوق الخدمات","＋"]])+
+ '<section class="panel"><div class="panel-heading"><div><span class="eyebrow">كل الأنشطة</span><h2>قائمة الحجوزات</h2></div><a href="./marketplace.html">اطلب خدمة جديدة ←</a></div>'+table(["رقم","الخدمة","مقدم/طالب الخدمة","الموعد","المدة","الحالة","إجراء"],rows)+'</section>';
 }
 function offers(){
  const rows=demo.offers.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.name}<small class="cell-sub">${x.description}</small></td><td>${x.category}</td><td>${fmt(x.duration)} س</td><td><span class="state-pill">${x.availability}</span></td><td><button class="text-action" data-toggle-offer="${x.id}">${x.availability==="متاح"?"إيقاف":"إعادة نشر"}</button></td></tr>`);
@@ -90,6 +98,7 @@ document.addEventListener("click",async e=>{
  const start=e.target.closest("[data-incoming-start]"); if(start){e.preventDefault();e.stopImmediatePropagation();await updateBooking(start.dataset.incomingStart,"start");return;}
  const complete=e.target.closest("[data-incoming-complete]"); if(complete){e.preventDefault();e.stopImmediatePropagation();await updateBooking(complete.dataset.incomingComplete,"confirm");return;}
  const toggle=e.target.closest("[data-toggle-offer]"); if(toggle){e.preventDefault();e.stopImmediatePropagation();const x=demo.offers.find(o=>o.id===toggle.dataset.toggleOffer);try{const r=await api("update_offer",{id:x.id,status:x.availability==="متاح"?"paused":"active"});if(r?.success){toast("تم تحديث حالة الخدمة.");location.reload();}else toast(r?.error||"تعذر تحديث الخدمة");}catch(err){toast(err.message);}return;}
+ const confirmBooking=e.target.closest("[data-booking-confirm]");if(confirmBooking){e.preventDefault();e.stopImmediatePropagation();await updateBooking(confirmBooking.dataset.bookingConfirm,"confirm");return;}
  const cancel=e.target.closest("[data-cancel]"); if(cancel){e.preventDefault();e.stopImmediatePropagation();await updateBooking(demo.bookings.find(x=>x.id===cancel.dataset.cancel)?.id,"cancel");return;}
  const dispute=e.target.closest("[data-new-dispute]"); if(dispute){e.preventDefault();e.stopImmediatePropagation();const choices=live.bookings.filter(b=>["accepted","in_progress","awaiting_confirmation"].includes(b.status));if(!choices.length){toast("لا يوجد حجز مؤهل لفتح نزاع.");return;}const id=prompt("أدخل رقم الحجز من صفحة حجوزاتي:\n"+choices.map(b=>b.id+" — "+offerTitle(b.offer_id)).join("\n"));if(!id)return;const reason=prompt("اكتب سبب النزاع:");if(!reason)return;try{const r=await api("open_dispute",{booking_id:id,reason});if(r?.success){toast("تم تسجيل النزاع.");location.reload();}else toast(r?.error||"تعذر فتح النزاع");}catch(x){toast(x.message);}return;}
 },true);
