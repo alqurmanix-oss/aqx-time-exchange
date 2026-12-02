@@ -20,6 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate protected JavaScript modules
+        run: |
+          node --input-type=module --check < auth-guard.js
+          node --input-type=module --check < demo.js
+          node --input-type=module --check < execution-room.js
       - name: Prepare static site
         run: |
           test -f provider-requests.html
