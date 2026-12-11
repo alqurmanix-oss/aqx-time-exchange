@@ -1,4 +1,4 @@
-const IDENTITY_BRIDGE="https://fkiokwwztbyztleeuwks.supabase.co/functions/v1/aqx-time-exchange-bridge";
+const IDENTITY_BRIDGE="https://phfhhieyrosqqrrfbqyh.supabase.co/functions/v1/aqx-time-exchange-bridge";
 const LOGIN="https://id.alqurmanix.com/login.html";
 const TOKEN_KEY="aqx_time_exchange_service_session";
 const LAST_KEY="aqx_time_exchange_last_activity";
