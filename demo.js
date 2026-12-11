@@ -58,7 +58,7 @@ function bookings(){
  const rows=demo.bookings.map(x=>{
   const raw=x.raw||{},actions=[];
   if(["requested","accepted"].includes(raw.status))actions.push('<button class="text-action" data-cancel="'+x.id+'">إلغاء الحجز</button>');
-  if(["in_progress","awaiting_confirmation"].includes(raw.status))actions.push('<button class="text-action" data-booking-confirm="'+x.id+'">تأكيد الإتمام</button>');
+  if(raw.status==="in_progress"&&raw.provider_id===currentUserId)actions.push('<button class="text-action" data-booking-confirm="'+x.id+'">تأكيد الإتمام</button>');
   actions.push('<a class="text-action" href="./execution-room.html?booking='+x.id+'">غرفة التنفيذ</a>');
   return '<tr><td><b>'+x.id.slice(0,8)+'</b></td><td>'+x.service+'</td><td>'+x.person+'</td><td>'+x.date+'</td><td>'+fmt(x.hours)+' س</td><td><span class="state-pill">'+x.status+'</span></td><td>'+actions.join(' · ')+'</td></tr>';
  });
