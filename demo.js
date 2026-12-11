@@ -1,4 +1,4 @@
-import { requireAQXSession } from "./auth-guard.js?v=20261211-bridgefix2";
+import { requireAQXSession } from "./auth-guard.js?v=20261211-bridgefix3";
 const auth = await requireAQXSession();
 if (!auth) throw new Error("AQX session required");
 const live = auth.data;
