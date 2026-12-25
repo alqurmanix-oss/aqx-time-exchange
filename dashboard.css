@@ -27,3 +27,21 @@
 
 /* Final mobile fallback: keep the member menu visibly vertical on the page */
 @media(max-width:720px){.menu-toggle{display:none!important}.dashboard-shell{display:block!important}.sidebar{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;max-height:none!important;overflow:visible!important;z-index:auto!important;padding:14px!important;margin:0 12px 14px!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:0 5px 18px #24204408!important;display:flex!important;gap:12px!important}.member-mini{display:flex!important;padding:4px 5px 12px!important}.side-nav{display:grid!important;grid-template-columns:1fr!important;overflow:visible!important;gap:4px!important}.side-link{display:flex!important;width:100%!important;min-height:42px!important;padding:9px 12px!important;flex:none!important;font-size:12px!important}.sidebar-note{display:block!important;margin-top:4px!important}.sidebar-scrim{display:none!important}.main-content{padding:18px 14px!important}}
+
+/* AQX Member Passport */
+.profile-avatar{overflow:hidden;flex:0 0 65px}.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.trust-stat{padding:17px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#fff,#f7f8ff);display:flex;flex-direction:column;gap:5px}
+.trust-stat>b{font-size:24px;color:#44358e;direction:ltr;text-align:right}
+.trust-stat>span{font-size:11px;font-weight:850;color:var(--ink)}
+.trust-stat>small,.skill-row small{font-size:10px;color:var(--muted)}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.achievement-badge{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #e9d9a8;border-radius:30px;background:#fffaf0;color:#75571a;font-size:11px;font-weight:850}
+.trust-note{font-size:11px;line-height:1.9;color:var(--muted);margin:12px 0}
+.skill-list{display:grid;gap:8px;margin-top:14px}
+.skill-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.skill-row>div{display:grid;gap:4px;min-width:0}
+.skill-row b{font-size:12px}
+.skill-row a{font-size:10px;color:var(--purple);overflow-wrap:anywhere}
+@media(max-width:850px){.trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.trust-grid{gap:8px}.trust-stat{padding:13px}.trust-stat>b{font-size:20px}.profile-hero{align-items:flex-start}}
