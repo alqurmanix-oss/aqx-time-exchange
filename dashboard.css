@@ -92,3 +92,29 @@
 /* AQX location-aware service publishing */
 .field-hint{display:block;margin-top:6px;color:var(--muted);font-size:10px;line-height:1.7}
 #offer-form label>input:focus,#offer-form label>select:focus,#offer-form label>textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(93,75,180,.1);outline:none}
+
+
+/* AQX Smart Match */
+.smart-match-panel{margin-bottom:16px;border-color:#e2def3;background:linear-gradient(145deg,#fff,#fbfaff)}
+.match-interest-form{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:10px;align-items:end;margin:14px 0}
+.match-interest-form .primary-action{min-height:43px}
+.match-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.match-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e5e0f3;border-radius:30px;background:#f8f7ff;color:#51448e;font-size:10px;font-weight:800}
+.match-chip button{width:19px;height:19px;border:0;border-radius:50%;background:#ebe7f8;color:#6550bf;font-size:15px;line-height:1;cursor:pointer}
+.match-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.match-card{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.match-card-top,.match-provider,.match-card-action{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.match-score{padding:5px 9px;border-radius:30px;background:#edf7f3;color:#28775e;font-size:9px;font-weight:900}
+.match-card h3{font-size:14px;line-height:1.6;margin:12px 0 5px}
+.match-card>p{font-size:10px;line-height:1.9;color:var(--muted);margin:0 0 10px}
+.match-provider{justify-content:flex-start;flex-wrap:wrap;padding:9px 0;border-top:1px solid #f0eff4;font-size:10px;font-weight:800}
+.match-rating{margin-right:auto;color:#8a7a4d;font-size:9px;font-weight:650}
+.match-reasons{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.match-reasons span{padding:4px 7px;border:1px solid #e9e6f2;border-radius:30px;color:#77728e;font-size:9px}
+.match-card-action{margin-top:auto;padding-top:10px;border-top:1px solid #f0eff4}
+.match-card-action small{font-size:9px;color:var(--muted)}
+.match-empty{display:grid;gap:6px;min-height:110px;place-content:center;text-align:center;color:var(--muted);font-size:11px}
+.match-empty b{color:var(--ink)}
+.match-empty p{margin:0;font-size:10px}
+.match-error{color:#9b3440}
+@media(max-width:720px){.match-interest-form,.match-grid{grid-template-columns:1fr}.match-interest-form .primary-action{justify-self:start}.match-card{padding:14px}}
