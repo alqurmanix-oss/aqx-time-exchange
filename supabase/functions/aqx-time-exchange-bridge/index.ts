@@ -107,6 +107,7 @@ async function dispatch(userId:string,action:string,payload:any){
   if(!message||message.length>2000)throw new Error("اكتب رسالة من 1 إلى 2000 حرف.");
   const ctx=await roomContext(userId,bookingId);
   if(ctx.blocked||ctx.blockedByOther)throw new Error("لا يمكن إرسال الرسائل بعد تفعيل الحظر بين الطرفين.");
+  if(!["requested","accepted","in_progress","disputed"].includes(ctx.b.status))throw new Error("انتهت دورة هذا الحجز؛ الغرفة متاحة للقراءة فقط.");
   const {count,error:rateError}=await ctx.s.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",ctx.conversationId).eq("sender_user_id",userId).gte("created_at",new Date(Date.now()-10000).toISOString());
   if(rateError)throw rateError;
   if((count||0)>=5)throw new Error("تم تجاوز حد الإرسال المؤقت. حاول بعد لحظات.");
