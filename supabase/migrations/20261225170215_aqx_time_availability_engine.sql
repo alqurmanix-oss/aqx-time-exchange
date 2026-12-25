@@ -33,6 +33,7 @@ begin
 end;
 $fn$;
 revoke all on function app_private.prevent_availability_overlap() from public,anon,authenticated;
+grant execute on function app_private.prevent_availability_overlap() to service_role;
 drop trigger if exists member_availability_overlap_guard on app_private.member_availability_windows;
 create trigger member_availability_overlap_guard before insert or update on app_private.member_availability_windows
 for each row execute function app_private.prevent_availability_overlap();
