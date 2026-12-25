@@ -1,0 +1,149 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+const DB_URL=Deno.env.get("SUPABASE_URL")||"", SERVICE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+const IDENTITY_CHECK="https://fkiokwwztbyztleeuwks.supabase.co/functions/v1/aqx-time-exchange-session-check";
+const ORIGIN="https://time.alqurmanix.com";
+const cors={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"content-type, x-aqx-service-session","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+const localized=(v:any)=>typeof v==="string"?v:(v?.ar||v?.en||(v&&Object.values(v)[0])||"");
+const db=()=>createClient(DB_URL,SERVICE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}).schema("app_private");
+const key=()=>crypto.randomUUID()+"-"+crypto.randomUUID();
+async function identity(token:string){const r=await fetch(IDENTITY_CHECK,{method:"POST",headers:{"Content-Type":"application/json","x-aqx-time-session":token},body:"{}"});const d=await r.json().catch(()=>({}));if(!r.ok||d.valid!==true||!d.user_id)throw new Error("جلسة AQX غير صالحة. سجّل الدخول من جديد.");return d.user_id as string;}
+async function bootstrap(userId:string){
+ const s=db();
+ const {error:pe}=await s.from("member_profiles").upsert({user_id:userId,display_name:"عضو AQX",timezone:"UTC",locale:"ar"},{onConflict:"user_id",ignoreDuplicates:true});if(pe)throw pe;
+ const {error:we}=await s.from("time_wallets").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});if(we)throw we;
+ const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes]=await Promise.all([
+  s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,city,locale,timezone,account_status").eq("user_id",userId).single(),
+  s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
+  s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
+  s.from("service_offers").select("id,provider_user_id,category_id,title,description,duration_minutes,status,delivery_mode,country_code,city,created_at,category:service_categories(id,name)").in("status",["published","paused"]).order("created_at",{ascending:false}).limit(250),
+  s.from("bookings").select("id,offer_id,requester_user_id,provider_user_id,status,scheduled_start_at,agreed_minutes,requester_note,created_at,offer:service_offers(id,title,category_id)").or("requester_user_id.eq."+userId+",provider_user_id.eq."+userId).order("created_at",{ascending:false}).limit(250),
+  s.from("ledger_entries").select("delta_minutes,entry_role,balance_bucket,created_at,transaction:ledger_transactions(description,transaction_type)").eq("user_id",userId).order("created_at",{ascending:false}).limit(250),
+  s.from("reviews").select("id,reviewer_user_id,reviewee_user_id,rating,review_text,created_at,booking_id").eq("reviewee_user_id",userId).order("created_at",{ascending:false}).limit(100),
+  s.from("disputes").select("id,booking_id,opened_by_user_id,against_user_id,reason_code,description,status,created_at").or("opened_by_user_id.eq."+userId+",against_user_id.eq."+userId).order("created_at",{ascending:false}).limit(100)
+ ]);
+ for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes])if(x.error)throw x.error;
+ const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
+ const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
+ const offerMap=new Map(off.map((o:any)=>[o.id,o]));
+ return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data.available_minutes||0)/60,earned:Number(wallet.data.lifetime_earned_minutes||0)/60,spent:Number(wallet.data.lifetime_spent_minutes||0)/60,held:Number(wallet.data.held_minutes||0)/60,categories:cats,offers:off,
+ bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
+ ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
+ reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
+ disputes:(disputes.data||[]).map((d:any)=>({id:d.id,booking_id:d.booking_id,reason:d.description||d.reason_code,status:d.status,created_at:d.created_at}))};
+}
+async function roomContext(userId:string,bookingId:string){
+ const s=db();
+ const {data:b,error:be}=await s.from("bookings").select("id,requester_user_id,provider_user_id,status,scheduled_start_at,agreed_minutes").eq("id",bookingId).single();
+ if(be)throw be;
+ if(userId!==b.requester_user_id&&userId!==b.provider_user_id)throw new Error("هذه الغرفة متاحة لطرفي الحجز فقط.");
+ const otherUserId=userId===b.requester_user_id?b.provider_user_id:b.requester_user_id;
+ let {data:c,error:ce}=await s.from("conversations").select("id").eq("booking_id",bookingId).maybeSingle();
+ if(ce)throw ce;
+ if(!c){
+  const {data:created,error}=await s.from("conversations").insert({booking_id:bookingId}).select("id").single();
+  if(error&&error.code!=="23505")throw error;
+  if(created)c=created;
+  else {const retry=await s.from("conversations").select("id").eq("booking_id",bookingId).single();if(retry.error)throw retry.error;c=retry.data;}
+ }
+ const {error:me}=await s.from("conversation_members").upsert([{conversation_id:c.id,user_id:b.requester_user_id},{conversation_id:c.id,user_id:b.provider_user_id}],{onConflict:"conversation_id,user_id",ignoreDuplicates:true});
+ if(me)throw me;
+ const [mine,theirs]=await Promise.all([
+  s.from("member_blocks").select("blocker_user_id").eq("blocker_user_id",userId).eq("blocked_user_id",otherUserId).maybeSingle(),
+  s.from("member_blocks").select("blocker_user_id").eq("blocker_user_id",otherUserId).eq("blocked_user_id",userId).maybeSingle()
+ ]);
+ if(mine.error)throw mine.error;if(theirs.error)throw theirs.error;
+ return {s,b,conversationId:c.id,otherUserId,blocked:!!mine.data,blockedByOther:!!theirs.data};
+}
+async function dispatch(userId:string,action:string,payload:any){
+ const s=db();
+ if(action==="bootstrap")return await bootstrap(userId);
+ if(action==="request_booking"){
+  const {data:o,error:oe}=await s.from("service_offers").select("id,duration_minutes,timezone,min_notice_minutes").eq("id",String(payload.offer_id||"")).eq("status","published").single();if(oe)throw oe;
+  const start=new Date(Date.now()+Math.max(1440,(o.min_notice_minutes||0)+60)*60000).toISOString();
+  const {data,error}=await s.rpc("request_booking",{p_offer_id:o.id,p_requester_user_id:userId,p_scheduled_start_at:start,p_timezone:o.timezone||"UTC",p_note:String(payload.notes||"").slice(0,4000),p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};
+ }
+ if(action==="create_offer"){
+  const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
+  if(!title||!description||!categoryId)throw new Error("أكمل عنوان الخدمة ووصفها وتصنيفها.");
+  const {data:o,error}=await s.from("service_offers").insert({provider_user_id:userId,category_id:categoryId,title:title.slice(0,180),description:description.slice(0,10000),duration_minutes:duration,delivery_mode:["remote","in_person","hybrid"].includes(payload.delivery_mode)?payload.delivery_mode:"remote",timezone:"UTC",status:"draft"}).select("id").single();if(error)throw error;
+  const {data:published,error:pe}=await s.rpc("publish_offer",{p_offer_id:o.id,p_actor_user_id:userId});if(pe)throw pe;return {success:true,offer_id:o.id,result:published};
+ }
+ if(action==="update_offer"){
+  const id=String(payload.id||"");const {data:o,error}=await s.from("service_offers").select("id,provider_user_id,status").eq("id",id).single();if(error)throw error;if(o.provider_user_id!==userId)throw new Error("لا تملك صلاحية تعديل هذه الخدمة.");
+  const status=payload.status==="paused"?"paused":"published";const update={status,updated_at:new Date().toISOString(),...(status==="published"?{published_at:new Date().toISOString()}:{})};
+  const {error:ue}=await s.from("service_offers").update(update).eq("id",id).eq("provider_user_id",userId);if(ue)throw ue;return {success:true};
+ }
+ if(action==="update_booking"){
+  const id=String(payload.booking_id||"");const {data:b,error}=await s.from("bookings").select("*").eq("id",id).single();if(error)throw error;if(userId!==b.requester_user_id&&userId!==b.provider_user_id)throw new Error("لا تملك صلاحية هذا الحجز.");
+  const act=String(payload.booking_action||"");
+  if(act==="accept"){const {data,error}=await s.rpc("accept_booking",{p_booking_id:id,p_actor_user_id:userId,p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};}
+  if(act==="decline"){if(userId!==b.provider_user_id||b.status!=="requested")throw new Error("لا يمكن رفض هذا الطلب.");const {error:ue}=await s.from("bookings").update({status:"declined",updated_at:new Date().toISOString()}).eq("id",id).eq("provider_user_id",userId).eq("status","requested");if(ue)throw ue;await s.from("booking_status_events").insert({booking_id:id,actor_user_id:userId,old_status:"requested",new_status:"declined",note:"Provider declined booking"});return {success:true};}
+  if(act==="start"){const {data,error}=await s.rpc("start_booking",{p_booking_id:id,p_actor_user_id:userId});if(error)throw error;return {success:true,...(data||{})};}
+  if(act==="confirm"){const {data,error}=await s.rpc("settle_booking",{p_booking_id:id,p_actor_user_id:userId,p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};}
+  if(act==="cancel"){const {data,error}=await s.rpc("cancel_booking",{p_booking_id:id,p_actor_user_id:userId,p_reason:"Cancelled by member",p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};}
+  throw new Error("إجراء الحجز غير معروف.");
+ }
+ if(action==="schedule_booking"){
+  const id=String(payload.booking_id||"");const {data:b,error}=await s.from("bookings").select("id,provider_user_id,status,agreed_minutes").eq("id",id).single();if(error)throw error;if(b.provider_user_id!==userId||b.status!=="accepted")throw new Error("لا تملك صلاحية تحديد موعد هذا الحجز.");
+  const start=new Date(payload.scheduled_start);if(!Number.isFinite(start.getTime())||start.getTime()<Date.now())throw new Error("اختر موعدًا مستقبليًا.");const end=new Date(start.getTime()+b.agreed_minutes*60000).toISOString();
+  const {error:ue}=await s.from("bookings").update({scheduled_start_at:start.toISOString(),scheduled_end_at:end,updated_at:new Date().toISOString()}).eq("id",id).eq("provider_user_id",userId);if(ue)throw ue;return {success:true};
+ }
+ if(action==="open_dispute"){const {data,error}=await s.rpc("open_dispute",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_reason_code:"member_report",p_description:String(payload.reason||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
+ if(action==="create_review"){const {data,error}=await s.rpc("submit_booking_review",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_rating:Number(payload.rating),p_review_text:String(payload.comment||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
+ if(action==="search_offers"){const {data,error}=await s.rpc("search_service_offers_global",{p_query:String(payload.query||""),p_locale:String(payload.locale||"ar"),p_country_code:payload.country_code||null,p_city:payload.city||null,p_delivery_mode:payload.delivery_mode||null,p_limit:Math.min(100,Number(payload.limit)||20),p_offset:Math.max(0,Number(payload.offset)||0)});if(error)throw error;return {success:true,offers:data||[]};}
+ if(action==="room_get"){
+  const bookingId=String(payload.booking_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(bookingId))throw new Error("رقم الحجز غير صالح.");
+  const ctx=await roomContext(userId,bookingId);
+  const {data:rows,error}=await ctx.s.from("messages").select("id,sender_user_id,body,created_at").eq("conversation_id",ctx.conversationId).is("deleted_at",null).order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  await ctx.s.from("conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",ctx.conversationId).eq("user_id",userId);
+  return {success:true,booking:{id:ctx.b.id,status:ctx.b.status,duration_minutes:ctx.b.agreed_minutes,scheduled_start:ctx.b.scheduled_start_at,other_user_id:ctx.otherUserId},messages:(rows||[]).reverse().map((m:any)=>({id:m.id,sender_id:m.sender_user_id,body:m.body,created_at:m.created_at})),blocked:ctx.blocked,blocked_by_other:ctx.blockedByOther};
+ }
+ if(action==="room_send"){
+  const bookingId=String(payload.booking_id||""),message=String(payload.message||"").trim();
+  if(!message||message.length>2000)throw new Error("اكتب رسالة من 1 إلى 2000 حرف.");
+  const ctx=await roomContext(userId,bookingId);
+  if(ctx.blocked||ctx.blockedByOther)throw new Error("لا يمكن إرسال الرسائل بعد تفعيل الحظر بين الطرفين.");
+  if(!["requested","accepted","in_progress","disputed"].includes(ctx.b.status))throw new Error("انتهت دورة هذا الحجز؛ الغرفة متاحة للقراءة فقط.");
+  const {count,error:rateError}=await ctx.s.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",ctx.conversationId).eq("sender_user_id",userId).gte("created_at",new Date(Date.now()-10000).toISOString());
+  if(rateError)throw rateError;
+  if((count||0)>=5)throw new Error("تم تجاوز حد الإرسال المؤقت. حاول بعد لحظات.");
+  const {data:created,error}=await ctx.s.from("messages").insert({conversation_id:ctx.conversationId,sender_user_id:userId,body:message}).select("id,created_at").single();
+  if(error)throw error;
+  await ctx.s.from("notifications").insert({user_id:ctx.otherUserId,notification_type:"message_received",title:{ar:"رسالة جديدة",en:"New message"},body:{ar:"لديك رسالة جديدة بخصوص حجز في بورصة الوقت.",en:"You have a new message about a Time Exchange booking."},payload:{booking_id:bookingId,conversation_id:ctx.conversationId,message_id:created.id}});
+  return {success:true,message:{id:created.id,created_at:created.created_at}};
+ }
+ if(action==="room_report"){
+  const bookingId=String(payload.booking_id||""),reason=String(payload.reason||"").trim(),details=String(payload.details||"").trim();
+  if(!reason||reason.length>80||details.length>4000)throw new Error("تحقق من سبب البلاغ والتفاصيل.");
+  const ctx=await roomContext(userId,bookingId);
+  const {data:report,error}=await ctx.s.from("user_reports").insert({reporter_user_id:userId,reported_user_id:ctx.otherUserId,booking_id:bookingId,reason_code:"execution_room",details:[reason,details].filter(Boolean).join("\n\n").slice(0,5000)}).select("id,status,created_at").single();
+  if(error)throw error;
+  return {success:true,report};
+ }
+ if(action==="room_block"){
+  const bookingId=String(payload.booking_id||""),enabled=payload.enabled===true;
+  const ctx=await roomContext(userId,bookingId);
+  if(enabled){
+   const {error}=await ctx.s.from("member_blocks").upsert({blocker_user_id:userId,blocked_user_id:ctx.otherUserId},{onConflict:"blocker_user_id,blocked_user_id",ignoreDuplicates:true});
+   if(error)throw error;
+  }else{
+   const {error}=await ctx.s.from("member_blocks").delete().eq("blocker_user_id",userId).eq("blocked_user_id",ctx.otherUserId);
+   if(error)throw error;
+  }
+  return {success:true,blocked:enabled};
+ }
+ throw new Error("إجراء غير مدعوم.");
+}
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return reply({success:false,error:"METHOD_NOT_ALLOWED"},405);
+ if(req.headers.get("origin")!==ORIGIN)return reply({success:false,error:"ORIGIN_NOT_ALLOWED"},403);
+ if(!DB_URL||!SERVICE_KEY)return reply({success:false,error:"BACKEND_NOT_CONFIGURED"},503);
+ const token=req.headers.get("x-aqx-service-session")||"";if(token.length<40||token.length>200)return reply({success:false,error:"SESSION_REQUIRED"},401);
+ try{const userId=await identity(token);const body=await req.json().catch(()=>({}));const action=String(body.action||"");const payload=body.payload&&typeof body.payload==="object"?body.payload:{};return reply(await dispatch(userId,action,payload));}
+ catch(error){const message=error instanceof Error?error.message:"تعذر تنفيذ الطلب";const status=/جلسة AQX/.test(message)?401:400;return reply({success:false,error:message},status);}
+});
