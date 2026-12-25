@@ -182,6 +182,7 @@ async function dispatch(userId:string,action:string,payload:any){
    if(!old||Number(o.relevance||0)>Number(old.relevance||0))unique.set(o.offer_id,o);
   }
   const candidateRows=[...unique.values()].slice(0,100);
+  if(!candidateRows.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
   const candidateIds=[...new Set(candidateRows.map((o:any)=>o.offer_id))];
   const {data:serviceRows,error:serviceError}=await s.from("service_offers").select("id").in("id",candidateIds).eq("offer_type","service").eq("status","published");
   if(serviceError)throw serviceError;
