@@ -13,7 +13,7 @@ async function bootstrap(userId:string){
  const s=db();
  const {error:pe}=await s.from("member_profiles").upsert({user_id:userId,display_name:"عضو AQX",timezone:"UTC",locale:"ar"},{onConflict:"user_id",ignoreDuplicates:true});if(pe)throw pe;
  const {error:we}=await s.from("time_wallets").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});if(we)throw we;
- const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills]=await Promise.all([
+ const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills,notificationsRows,unreadCount]=await Promise.all([
   s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,region,city,locale,timezone,account_status,created_at").eq("user_id",userId).single(),
   s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
   s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
@@ -22,9 +22,11 @@ async function bootstrap(userId:string){
   s.from("ledger_entries").select("delta_minutes,entry_role,balance_bucket,created_at,transaction:ledger_transactions(description,transaction_type)").eq("user_id",userId).order("created_at",{ascending:false}).limit(250),
    s.from("reviews").select("id,reviewer_user_id,reviewee_user_id,rating,review_text,created_at,booking_id").eq("reviewee_user_id",userId).eq("moderation_status","approved").order("created_at",{ascending:false}).limit(100),
   s.from("disputes").select("id,booking_id,opened_by_user_id,against_user_id,reason_code,description,status,created_at").or("opened_by_user_id.eq."+userId+",against_user_id.eq."+userId).order("created_at",{ascending:false}).limit(100),
-  s.from("member_skills").select("id,skill_name,evidence_url,verification_status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(40)
+  s.from("member_skills").select("id,skill_name,evidence_url,verification_status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(40),
+  s.from("notifications").select("id,notification_type,title,body,payload,read_at,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(50),
+  s.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",userId).is("read_at",null)
  ]);
- for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills])if(x.error)throw x.error;
+ for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills,notificationsRows,unreadCount])if(x.error)throw x.error;
  const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
@@ -33,6 +35,8 @@ async function bootstrap(userId:string){
  ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
  reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
  skills:(skills.data||[]).map((v:any)=>({id:v.id,skill_name:v.skill_name,evidence_url:v.evidence_url,verification_status:v.verification_status,created_at:v.created_at})),
+ notifications:(notificationsRows.data||[]).map((v:any)=>({id:v.id,notification_type:v.notification_type,title:localized(v.title),body:localized(v.body),payload:v.payload||{},read_at:v.read_at,created_at:v.created_at})),
+ unread_notifications:Number(unreadCount.count||0),
  trust:{completed_exchanges:(bookings.data||[]).filter((b:any)=>b.status==="completed").length,approved_reviews:(reviews.data||[]).length,average_rating:(reviews.data||[]).length?Number(((reviews.data||[]).reduce((sum:number,v:any)=>sum+Number(v.rating||0),0)/(reviews.data||[]).length).toFixed(2)):null,verified_skills:(skills.data||[]).filter((v:any)=>v.verification_status==="verified").length},
  disputes:(disputes.data||[]).map((d:any)=>({id:d.id,booking_id:d.booking_id,reason:d.description||d.reason_code,status:d.status,created_at:d.created_at}))};
 }
@@ -88,6 +92,19 @@ async function dispatch(userId:string,action:string,payload:any){
   const id=String(payload.skill_id||"");if(!id)throw new Error("المهارة غير محددة.");
   const {data,error}=await s.from("member_skills").delete().eq("id",id).eq("user_id",userId).select("id").maybeSingle();
   if(error)throw error;if(!data)throw new Error("المهارة غير موجودة أو لا تملك صلاحية حذفها.");return {success:true};
+ }
+ if(action==="mark_notification_read"){
+  const id=Number(payload.notification_id);if(!Number.isSafeInteger(id)||id<1)throw new Error("رقم الإشعار غير صالح.");
+  const {data,error}=await s.from("notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("user_id",userId).is("read_at",null).select("id").maybeSingle();
+  if(error)throw error;
+  if(data)return {success:true,notification_id:id};
+  const {data:existing,error:checkError}=await s.from("notifications").select("id").eq("id",id).eq("user_id",userId).maybeSingle();
+  if(checkError)throw checkError;if(!existing)throw new Error("الإشعار غير موجود.");
+  return {success:true,notification_id:id,replayed:true};
+ }
+ if(action==="mark_all_notifications_read"){
+  const {data,error}=await s.from("notifications").update({read_at:new Date().toISOString()}).eq("user_id",userId).is("read_at",null).select("id");
+  if(error)throw error;return {success:true,updated_count:(data||[]).length};
  }
  if(action==="create_offer"){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));

@@ -27,7 +27,7 @@ jobs:
           node --input-type=module --check < execution-room.js
       - name: Validate launch routes and authentication boundaries
         run: |
-          for page in dashboard marketplace bookings provider-requests offers time-ledger trust-center membership account; do
+          for page in dashboard marketplace bookings provider-requests offers time-ledger trust-center membership account notifications; do
             test -f "${page}.html"
             grep -q "demo.js?v=20261225-member-passport" "${page}.html"
           done

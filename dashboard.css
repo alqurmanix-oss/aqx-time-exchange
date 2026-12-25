@@ -45,3 +45,20 @@
 .skill-row a{font-size:10px;color:var(--purple);overflow-wrap:anywhere}
 @media(max-width:850px){.trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.trust-grid{gap:8px}.trust-stat{padding:13px}.trust-stat>b{font-size:20px}.profile-hero{align-items:flex-start}}
+
+/* AQX Notification Center */
+.notification-panel{margin-bottom:14px}
+.notification-list{display:grid;gap:10px;margin-top:16px}
+.notification-item{display:flex;gap:12px;align-items:flex-start;padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.notification-item.is-unread{border-color:#d9d2fa;background:linear-gradient(110deg,#fff,#faf9ff)}
+.notification-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:#f0edff;color:#5845b2;font-size:18px;font-weight:900}
+.notification-copy{min-width:0;flex:1}
+.notification-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.notification-title b{font-size:12px}
+.notification-title small{font-size:9px;color:var(--muted);white-space:nowrap}
+.notification-copy p{font-size:11px;line-height:1.8;color:#62647a;margin:7px 0}
+.notification-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.notification-actions a{font-size:10px;font-weight:800;color:var(--purple)}
+.notification-read-label{font-size:10px;color:var(--muted)}
+.notification-item.is-read{opacity:.78}
+@media(max-width:520px){.notification-item{padding:12px;gap:9px}.notification-title{align-items:flex-start;flex-direction:column;gap:3px}}
