@@ -120,7 +120,7 @@ async function dispatch(userId:string,action:string,payload:any){
   const bookingId=String(payload.booking_id||""),reason=String(payload.reason||"").trim(),details=String(payload.details||"").trim();
   if(!reason||reason.length>80||details.length>4000)throw new Error("تحقق من سبب البلاغ والتفاصيل.");
   const ctx=await roomContext(userId,bookingId);
-  const {data:report,error}=await ctx.s.from("user_reports").insert({reporter_user_id:userId,reported_user_id:ctx.otherUserId,booking_id:bookingId,reason_code:"execution_room",details:[reason,details].filter(Boolean).join("\\n\\n").slice(0,5000)}).select("id,status,created_at").single();
+  const {data:report,error}=await ctx.s.from("user_reports").insert({reporter_user_id:userId,reported_user_id:ctx.otherUserId,booking_id:bookingId,reason_code:"execution_room",details:[reason,details].filter(Boolean).join("\n\n").slice(0,5000)}).select("id,status,created_at").single();
   if(error)throw error;
   return {success:true,report};
  }
