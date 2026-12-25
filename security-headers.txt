@@ -1,0 +1,6 @@
+Content-Security-Policy: default-src 'none'; script-src 'sha256-FcA084KqTECv9iStOs2hEHuxoTxGkrYFzj9j+KZZO/M='; style-src 'sha256-NFwXL+jtMz+bZCB07OppTJqEzmYbe50/aJ+rm1jMGfM=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; frame-ancestors 'none'
+Strict-Transport-Security: max-age=31536000
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
