@@ -9,6 +9,7 @@ const toLocal = v => { if(!v) return ""; const d=new Date(v); return new Date(d.
 const bookingStatus = b => b.status==="requested"?"طلب جديد":b.status==="accepted"?(b.scheduled_start?(b.schedule_confirmed_at?"موعد مؤكد":"موعد مقترح"):"مقبول · بانتظار تحديد الموعد"):b.status==="completed"?"مكتمل":b.status==="declined"?"مرفوض":b.status==="cancelled"?"ملغي":b.status==="in_progress"?"قيد التنفيذ":b.status==="disputed"?"قيد النزاع":"بانتظار التأكيد";
 const offerTitle = id => live.offers.find(x=>x.id===id)?.title || "خدمة";
 const demo = {
+ profile:live.profile||{},trust:live.trust||{completed_exchanges:0,approved_reviews:0,average_rating:null,verified_skills:0},skills:live.skills||[],
  balance:live.balance, earned:live.earned, spent:live.spent, held:live.held||0,
  bookings:live.bookings.map(b=>({id:b.id,service:b.offer?.title||offerTitle(b.offer_id),person:(b.requester_id===currentUserId?b.provider_id:b.requester_id).slice(0,8),date:b.scheduled_start?new Date(b.scheduled_start).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}):"لم يحدد بعد",hours:b.duration_minutes/60,status:bookingStatus(b),kind:["requested","accepted","in_progress","awaiting_confirmation","disputed"].includes(b.status)?"قادمة":"سابقة",raw:b})),
  offers:live.offers.filter(x=>x.provider_id===currentUserId).map(x=>({id:x.id,name:x.title,category:x.category?.name||"—",duration:x.duration_minutes/60,availability:x.status==="active"?"متاح":"متوقف",description:x.description,raw:x})),
@@ -84,9 +85,41 @@ function membership(){
  return head("عضوية عادلة وشفافة","العضوية والمزايا","كل الوظائف الأساسية مجانية عالميًا؛ المدفوع للمزايا الإضافية فقط.")+'<section class="membership-hero"><div><span class="eyebrow">العضوية الأساسية</span><h2>ابدأ وشارك واستفد مجانًا</h2><p>لا تحتاج إلى اشتراك لتصفح الخدمات أو نشرها أو طلبها أو الحجز أو اكتساب واستخدام رصيد الوقت أو التقييمات أو النزاعات.</p><span class="free-stamp">مجانية عالميًا · الوظائف الأساسية كاملة</span></div><div class="hero-mark">AQX<br><small>TIME</small></div></section><section class="panel"><div class="panel-heading"><div><span class="eyebrow">مزايا اختيارية</span><h2>مساحة التطوير المدفوع</h2></div><span class="state-pill">معاينة فعلية</span></div><div class="paid-grid">'+benefits.map((x,i)=>`<article class="paid-card"><div class="paid-icon">${["▥","◷","♧"][i]}</div><h3>${x[0]}</h3><p>${x[1]}</p><button class="secondary-action" data-preview="${i}">معاينة الميزة</button></article>`).join("")+'</div><div class="paid-preview" id="paid-preview">اختر ميزة لعرض نموذجها الفعلي.</div><div class="rule-note">لم تُعتمد بعد أسماء الباقات أو الأسعار أو دورات الفوترة؛ لذلك لا يوجد شراء أو تفعيل اشتراك هنا. لا تُحجب أي وظيفة أساسية خلف اشتراك مدفوع.</div></section>';
 }
 function account(){
- return head("بيانات العضو","ملفي الشخصي","هوية الحساب وإدارته تتم من حساب AQX المركزي.")+
- '<section class="profile-hero"><div class="profile-avatar">AQX</div><div><h2>عضو AQX</h2><p>معرّف حساب AQX: <b dir="ltr">'+currentUserId+'</b></p><span class="state-pill">جلسة الخدمة موثقة</span></div></section>'+
- '<section class="panel"><h2>حماية الحساب</h2><ul class="clean-list"><li>تسجيل الدخول والفحص الأمني من بوابة AQX المركزية.</li><li>انتهاء الجلسة بعد 15 دقيقة من عدم النشاط.</li><li>بيانات بورصة الوقت مرتبطة بمعرّف حسابك المركزي.</li></ul><a class="secondary-action" href="https://id.alqurmanix.com/login.html">إدارة حساب AQX المركزي</a></section>';
+ const p=demo.profile,t=demo.trust,done=Number(t.completed_exchanges||0),reviews=Number(t.approved_reviews||0),avg=t.average_rating;
+ const badges=[];
+ if(done>=1)badges.push("أول إنجاز");
+ if(done>=5)badges.push("صانع قيمة");
+ if(done>=10)badges.push("عضو مؤثر");
+ if(reviews>=3&&Number(avg)>=4.5)badges.push("تقدير المجتمع");
+ const initials=(p.display_name||"AQX").trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join("");
+ const avatar=p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="الصورة الشخصية" loading="lazy">':esc(initials||"AQX");
+ const skillRows=demo.skills.map(x=>'<article class="skill-row"><div><b>'+esc(x.skill_name)+'</b><small>'+ (x.verification_status==="verified"?"مهارة موثقة":x.verification_status==="evidence_submitted"?"تم إرسال رابط الإثبات · بانتظار التحقق":"مهارة معلنة ذاتيًا · غير موثقة")+'</small>'+(x.evidence_url?'<a href="'+esc(x.evidence_url)+'" target="_blank" rel="noopener noreferrer">عرض الإثبات</a>':"")+'</div><button class="text-action" type="button" data-skill-delete="'+esc(x.id)+'">حذف</button></article>').join("");
+ return head("ملف العضو العالمي","هويتك ومهاراتك","مساحتك المهنية داخل شبكة AQX. بيانات الهوية المركزية وتسجيل الدخول يظلان كما هما.")+
+ '<section class="profile-hero"><div class="profile-avatar">'+avatar+'</div><div><h2>'+esc(p.display_name||"عضو AQX")+'</h2><p>معرّف العضو: <b dir="ltr">'+esc(currentUserId)+'</b></p><span class="state-pill">جلسة AQX موثقة</span><p>'+esc([p.city,p.country_code].filter(Boolean).join(" · ")||"أضف موقعك لتعريف المجتمع بك")+'</p></div></section>'+
+ '<section class="trust-grid">'+
+ '<article class="trust-stat"><b>'+done+'</b><span>تبادلات مكتملة</span><small>من الحجوزات الفعلية</small></article>'+
+ '<article class="trust-stat"><b>'+reviews+'</b><span>تقييمات معتمدة</span><small>بعد مراجعة المحتوى</small></article>'+
+ '<article class="trust-stat"><b>'+(avg===null||avg===undefined?"—":Number(avg).toFixed(2)+"/5")+'</b><span>متوسط التقييم</span><small>لا يظهر قبل وجود تقييمات</small></article>'+
+ '<article class="trust-stat"><b>'+Number(t.verified_skills||0)+'</b><span>مهارات موثقة</span><small>الادعاءات الذاتية لا تُحسب</small></article></section>'+
+ '<section class="panel"><div class="panel-heading"><div><span class="eyebrow">إنجازات موثقة</span><h2>أوسمة رحلتك</h2></div><span class="panel-count">'+badges.length+' وسام</span></div>'+
+ (badges.length?'<div class="badge-row">'+badges.map(x=>'<span class="achievement-badge">✦ '+x+'</span>').join("")+'</div>':'<div class="empty-state compact"><strong>رحلتك تبدأ بأول تبادل ناجح</strong><p>الأوسمة تُمنح تلقائيًا عند تحقق إنجازات حقيقية، ولا يمكن شراؤها.</p></div>')+
+ '<p class="trust-note">مؤشرات الثقة هنا وصفية وشفافة؛ لا يوجد تقييم سري أو عقوبة آلية، ولا تُحتسب إلا التقييمات المعتمدة والتبادلات المكتملة.</p></section>'+
+ '<section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">الملف العام</span><h2>تحديث بياناتك</h2></div></div><form id="profile-form" class="demo-form">'+
+ '<label>الاسم الظاهر<input name="display_name" required minlength="2" maxlength="70" value="'+esc(p.display_name||"عضو AQX")+'"></label>'+
+ '<label>رابط الصورة الشخصية (اختياري)<input name="avatar_url" type="url" placeholder="https://" value="'+esc(p.avatar_url||"")+'"></label>'+
+ '<label class="wide">نبذة عنك<textarea name="bio" rows="3" maxlength="500" placeholder="عرّف المجتمع بخبرتك وما تحب تقديمه">'+esc(p.bio||"")+'</textarea></label>'+
+ '<label>رمز الدولة<input name="country_code" maxlength="2" placeholder="EG" value="'+esc(p.country_code||"")+'"></label>'+
+ '<label>المحافظة / المنطقة<input name="region" maxlength="80" value="'+esc(p.region||"")+'"></label>'+
+ '<label>المدينة<input name="city" maxlength="80" value="'+esc(p.city||"")+'"></label>'+
+ '<label>المنطقة الزمنية (IANA)<input name="timezone" required value="'+esc(p.timezone&&p.timezone!=="UTC"?p.timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||p.timezone||"UTC"))+'" placeholder="Africa/Cairo"></label>'+
+ '<label>لغة العرض<select name="locale"><option value="ar" '+(p.locale==="ar"?"selected":"")+'>العربية</option><option value="en" '+(p.locale==="en"?"selected":"")+'>English</option></select></label>'+
+ '<div class="wide"><button class="primary-action" type="submit">حفظ الملف الشخصي</button></div></form></section>'+
+ '<section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">AQX Skill Passport</span><h2>جواز المهارات</h2></div><span class="panel-count">'+demo.skills.length+' مهارة</span></div>'+
+ '<p class="trust-note">أضف المهارات التي تقدمها. ستظهر بوضوح كمهارات معلنة ذاتيًا حتى يراجعها فريق التوثيق؛ إرسال رابط لا يعني اعتماد المهارة تلقائيًا.</p>'+
+ '<form id="skill-form" class="demo-form"><label>اسم المهارة<input name="skill_name" required minlength="2" maxlength="60" placeholder="مثال: التصميم الجرافيكي"></label><label>رابط إثبات (اختياري)<input name="evidence_url" type="url" placeholder="رابط أعمال أو شهادة يبدأ بـ https://"></label><div class="wide"><button class="primary-action" type="submit">إضافة إلى جواز المهارات</button></div></form>'+
+ (demo.skills.length?'<div class="skill-list">'+skillRows+'</div>':'<div class="empty-state compact"><strong>جوازك ينتظر أول مهارة</strong><p>أضف مهاراتك وخبراتك لتسهيل اكتشافك في مجتمع بورصة الوقت.</p></div>')+
+ '</section>'+
+ '<section class="panel"><h2>حماية الحساب والهوية</h2><ul class="clean-list"><li>تسجيل الدخول والتحقق من الجلسة من بوابة AQX المركزية.</li><li>الاسم والبريد ووسائل الدخول الأساسية تُدار من حساب AQX المركزي.</li><li>ملف بورصة الوقت لا يغيّر كلمة المرور أو جلسات الهوية المركزية.</li></ul><a class="secondary-action" href="https://id.alqurmanix.com/login.html">إدارة حساب AQX المركزي</a></section>';
 }
 const renderers={dashboard,market,bookings,inbox:providerRequests,offers,ledger,trust,membership,account};
 $("#app").innerHTML=shell((renderers[page]||dashboard)());
@@ -113,9 +146,11 @@ document.addEventListener("submit",async e=>{
  const f=e.target;
  if(f.id==="offer-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f),cat=live.categories.find(x=>x.id===v.get("category_id"));try{const r=await api("create_offer",{title:v.get("name"),category_id:cat?.id,duration_minutes:Math.round(Number(v.get("duration"))*60),description:v.get("description"),delivery_mode:"online"});if(r?.success){toast("تم نشر الخدمة في السوق.");location.reload();}else toast(r?.error||"تعذر نشر الخدمة");}catch(x){toast(x.message);}return;}
  if(f.id==="review-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);let id=v.get("booking_id");if(!id){const done=live.bookings.filter(b=>b.status==="completed");id=prompt("أدخل رقم الحجز المكتمل:\n"+done.map(b=>b.id+" — "+offerTitle(b.offer_id)).join("\n"));}if(!id)return;const rating=(String(v.get("stars")||"★★★★★").match(/★/g)||[]).length;try{const r=await api("create_review",{booking_id:id,rating,comment:v.get("comment")});if(r?.success){toast("تم إرسال التقييم.");location.reload();}else toast(r?.error||"تعذر إرسال التقييم");}catch(x){toast(x.message);}return;}
- if(f.id==="profile-form"){e.preventDefault();e.stopImmediatePropagation();toast("بيانات الهوية الأساسية تُدار من حساب AQX المركزي.");return;}
+ if(f.id==="profile-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("update_profile",{display_name:v.get("display_name"),avatar_url:v.get("avatar_url"),bio:v.get("bio"),country_code:v.get("country_code"),region:v.get("region"),city:v.get("city"),timezone:v.get("timezone"),locale:v.get("locale")});if(r?.success){toast("تم حفظ ملفك الشخصي.");location.reload();}else toast(r?.error||"تعذر حفظ الملف");}catch(x){toast(x.message);}return;}
+ if(f.id==="skill-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("create_member_skill",{skill_name:v.get("skill_name"),evidence_url:v.get("evidence_url")});if(r?.success){toast("أُضيفت المهارة إلى جوازك.");location.reload();}else toast(r?.error||"تعذر إضافة المهارة");}catch(x){toast(x.message);}return;}
 },true);
 document.addEventListener("click",e=>{
+ const skillDelete=e.target.closest("[data-skill-delete]");if(skillDelete){e.preventDefault();e.stopImmediatePropagation();if(!confirm("حذف هذه المهارة من جوازك؟"))return;try{const r=await api("delete_member_skill",{skill_id:skillDelete.dataset.skillDelete});if(r?.success){toast("تم حذف المهارة.");location.reload();}else toast(r?.error||"تعذر حذف المهارة");}catch(x){toast(x.message);}return;}
  const menu=e.target.closest("[data-menu-toggle]");if(menu){const side=$("#member-sidebar"),open=side?.classList.toggle("is-open")||false;menu.setAttribute("aria-expanded",String(open));document.body.classList.toggle("menu-open",open);return;}
  if(e.target.closest("[data-menu-close]")){$("#member-sidebar")?.classList.remove("is-open");document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded","false");document.body.classList.remove("menu-open");return;}
  const cat=e.target.closest("[data-category]");if(cat){demo.filters.category=cat.dataset.category;document.querySelectorAll("[data-category]").forEach(b=>b.classList.toggle("selected",b.dataset.category===demo.filters.category));renderMarket();return;}
