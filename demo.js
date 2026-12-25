@@ -88,6 +88,8 @@ function ledger(){
 }
 function trust(){
  const completed=live.bookings.filter(b=>b.status==="completed");
+ const disputeEligible=live.bookings.filter(b=>["accepted","in_progress","awaiting_confirmation"].includes(b.status));
+ const disputeOptions=disputeEligible.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.offer?.title||offerTitle(b.offer_id))+' · '+(b.requester_id===currentUserId?'أنت طالب الخدمة':'أنت مقدم الخدمة')+'</option>').join("");
  const bookingOptions=completed.map(b=>{
   const other=b.requester_user_id===currentUserId?b.provider_user_id:b.requester_user_id;
   const service=b.offer?.title||offerTitle(b.offer_id);
@@ -99,7 +101,14 @@ function trust(){
  (demo.reviews.length?demo.reviews.map(x=>`<div class="review-item"><div class="review-head"><b>${esc(x.name)}</b><span class="rating">${esc(x.stars)}</span></div><small>${esc(x.service)}</small><p>${esc(x.comment)}</p></div>`).join(""):'<div class="empty-state compact"><strong>لا توجد تقييمات مستلمة بعد</strong><p>ستظهر التقييمات المعتمدة هنا بعد إتمام الخدمات.</p></div>')+
  '</article><article class="panel"><div class="panel-heading"><div><span class="eyebrow">حماية الحقوق</span><h2>النزاعات وطلبات المراجعة</h2></div><span class="panel-count">'+demo.disputes.length+' طلب</span></div>'+
  (demo.disputes.length?demo.disputes.map(x=>`<div class="dispute-item"><b>${esc(x.id)} · ${esc(x.subject)}</b><small>${esc(x.date)}</small><span class="state-pill">${esc(x.status)}</span></div>`).join(""):'<div class="empty-state compact"><strong>لا توجد نزاعات مسجلة</strong><p>يمكنك فتح نزاع متعلق بحجز مؤهل عند الحاجة.</p></div>')+
- '<button class="secondary-action" data-new-dispute>فتح نزاع على حجز</button></article></section>'+
+ '</article></section>'+
+ '<section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">حماية حقوقك</span><h2>فتح نزاع متعلق بحجز</h2></div></div>'+
+ '<p class="trust-note">اختر حجزًا مؤهلًا من حسابك واشرح المشكلة. ستراجع المنظومة أهلية الحجز وصلاحية طلبك قبل تسجيل النزاع.</p>'+
+ '<form id="dispute-form" class="demo-form"><label class="wide">الحجز<select name="booking_id" required '+(disputeEligible.length?'':'disabled')+'><option value="">اختر الحجز محل النزاع</option>'+disputeOptions+'</select></label>'+
+ '<label class="wide">تفاصيل المشكلة<textarea name="reason" required minlength="10" maxlength="5000" rows="3" placeholder="اشرح ما حدث بوضوح، دون مشاركة كلمات مرور أو بيانات حساسة"></textarea></label>'+
+ '<div class="wide"><button class="primary-action" type="submit" '+(disputeEligible.length?'':'disabled')+'>إرسال طلب النزاع</button></div></form>'+
+ (disputeEligible.length?'':'<div class="empty-state compact"><strong>لا يوجد حجز مؤهل حاليًا</strong><p>يمكن فتح النزاع عند وجود حجز مقبول أو قيد التنفيذ أو بانتظار تأكيد الإتمام.</p></div>')+
+ '</section>'+
  '<section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">بعد إتمام الحجز</span><h2>قيّم تجربة التبادل</h2></div></div>'+
  '<p class="trust-note">اختر حجزًا مكتملًا من حسابك. لا يمكن إرسال تقييم مرتبط بحجز غير مكتمل، ويظل اعتماد التقييم خاضعًا لقواعد المراجعة.</p>'+
  '<form id="review-form" class="demo-form">'+
@@ -207,12 +216,13 @@ document.addEventListener("click",async e=>{
  const toggle=e.target.closest("[data-toggle-offer]"); if(toggle){e.preventDefault();e.stopImmediatePropagation();const x=demo.offers.find(o=>o.id===toggle.dataset.toggleOffer);try{const r=await api("update_offer",{id:x.id,status:x.availability==="متاح"?"paused":"active"});if(r?.success){toast("تم تحديث حالة الخدمة.");location.reload();}else toast(r?.error||"تعذر تحديث الخدمة");}catch(err){toast(err.message);}return;}
  const confirmBooking=e.target.closest("[data-booking-confirm]");if(confirmBooking){e.preventDefault();e.stopImmediatePropagation();await updateBooking(confirmBooking.dataset.bookingConfirm,"confirm");return;}
  const cancel=e.target.closest("[data-cancel]"); if(cancel){e.preventDefault();e.stopImmediatePropagation();await updateBooking(demo.bookings.find(x=>x.id===cancel.dataset.cancel)?.id,"cancel");return;}
- const dispute=e.target.closest("[data-new-dispute]"); if(dispute){e.preventDefault();e.stopImmediatePropagation();const choices=live.bookings.filter(b=>["accepted","in_progress","awaiting_confirmation"].includes(b.status));if(!choices.length){toast("لا يوجد حجز مؤهل لفتح نزاع.");return;}const id=prompt("أدخل رقم الحجز من صفحة حجوزاتي:\n"+choices.map(b=>b.id+" — "+offerTitle(b.offer_id)).join("\n"));if(!id)return;const reason=prompt("اكتب سبب النزاع:");if(!reason)return;try{const r=await api("open_dispute",{booking_id:id,reason});if(r?.success){toast("تم تسجيل النزاع.");location.reload();}else toast(r?.error||"تعذر فتح النزاع");}catch(x){toast(x.message);}return;}
+ 
 },true);
 async function updateBooking(id,action){if(!id)return;try{const r=await api("update_booking",{booking_id:id,booking_action:action});if(r?.success){toast("تم تحديث الحجز.");location.reload();}else toast(r?.error||"تعذر تحديث الحجز");}catch(x){toast(x.message);}}
 document.addEventListener("submit",async e=>{
  const f=e.target;
  if(f.id==="offer-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f),cat=live.categories.find(x=>x.id===v.get("category_id"));try{const r=await api("create_offer",{title:v.get("name"),category_id:cat?.id,duration_minutes:Math.round(Number(v.get("duration"))*60),description:v.get("description"),delivery_mode:v.get("delivery_mode"),country_code:String(v.get("country_code")||"").trim().toUpperCase(),city:String(v.get("city")||"").trim(),timezone:String(v.get("timezone")||"").trim()});if(r?.success){toast("تم نشر الخدمة في السوق.");location.reload();}else toast(r?.error||"تعذر نشر الخدمة");}catch(x){toast(x.message);}return;}
+ if(f.id==="dispute-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f),id=String(v.get("booking_id")||""),reason=String(v.get("reason")||"").trim();if(!id){toast("اختر الحجز محل النزاع.");return;}if(reason.length<10){toast("اكتب تفاصيل أوضح للمشكلة (10 أحرف على الأقل).");return;}try{const r=await api("open_dispute",{booking_id:id,reason});if(r?.success){toast("تم تسجيل طلب النزاع.");location.reload();}else toast(r?.error||"تعذر فتح النزاع");}catch(x){toast(x.message);}return;}
  if(f.id==="review-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f),id=String(v.get("booking_id")||"");if(!id){toast("اختر حجزًا مكتملًا أولًا.");return;}const rating=Number(v.get("stars"));if(!Number.isInteger(rating)||rating<1||rating>5){toast("اختر تقييمًا صحيحًا من 1 إلى 5.");return;}try{const r=await api("create_review",{booking_id:id,rating,comment:v.get("comment")});if(r?.success){toast("تم إرسال التقييم.");location.reload();}else toast(r?.error||"تعذر إرسال التقييم");}catch(x){toast(x.message);}return;}
  if(f.id==="profile-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("update_profile",{display_name:v.get("display_name"),avatar_url:v.get("avatar_url"),bio:v.get("bio"),country_code:v.get("country_code"),region:v.get("region"),city:v.get("city"),timezone:v.get("timezone"),locale:v.get("locale")});if(r?.success){toast("تم حفظ ملفك الشخصي.");location.reload();}else toast(r?.error||"تعذر حفظ الملف");}catch(x){toast(x.message);}return;}
  if(f.id==="skill-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("create_member_skill",{skill_name:v.get("skill_name"),evidence_url:v.get("evidence_url")});if(r?.success){toast("أُضيفت المهارة إلى جوازك.");location.reload();}else toast(r?.error||"تعذر إضافة المهارة");}catch(x){toast(x.message);}return;}
