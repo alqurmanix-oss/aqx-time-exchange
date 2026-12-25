@@ -153,7 +153,7 @@ async function dispatch(userId:string,action:string,payload:any){
  if(action==="save_availability"){
   const weekday=Number(payload.weekday),start=String(payload.start_time||""),end=String(payload.end_time||""),timezone=String(payload.timezone||"");
   if(!Number.isInteger(weekday)||weekday<0||weekday>6)throw new Error("اختر يومًا صحيحًا.");
-  if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||start>=end)throw new Error("حدد وقت بداية ونهاية صحيحين، على أن تكون النهاية بعد البداية.");
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end)throw new Error("حدد وقت بداية ونهاية صحيحين، على أن تكون النهاية بعد البداية.");
   if(timezone.length>80)throw new Error("المنطقة الزمنية غير صحيحة.");
   try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("اكتب منطقة زمنية صحيحة مثل Africa/Cairo.");}
   const {count,error:countError}=await s.from("member_availability_windows").select("id",{count:"exact",head:true}).eq("user_id",userId);
