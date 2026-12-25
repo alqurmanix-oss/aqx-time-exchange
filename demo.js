@@ -91,7 +91,7 @@ function trust(){
  const disputeEligible=live.bookings.filter(b=>["accepted","in_progress","awaiting_confirmation"].includes(b.status));
  const disputeOptions=disputeEligible.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.offer?.title||offerTitle(b.offer_id))+' · '+(b.requester_id===currentUserId?'أنت طالب الخدمة':'أنت مقدم الخدمة')+'</option>').join("");
  const bookingOptions=completed.map(b=>{
-  const other=b.requester_user_id===currentUserId?b.provider_user_id:b.requester_user_id;
+  const other=b.requester_id===currentUserId?b.provider_id:b.requester_id;
   const service=b.offer?.title||offerTitle(b.offer_id);
   return '<option value="'+esc(b.id)+'">'+esc(service)+' · العضو '+esc(String(other||"").slice(0,8))+'</option>';
  }).join("");
