@@ -1,0 +1,38 @@
+name: Validate AQX Time Exchange pull requests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate browser modules
+        run: |
+          node --input-type=module --check < auth-guard.js
+          node --input-type=module --check < demo.js
+          node --input-type=module --check < execution-room.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Validate secure database bridge
+        run: deno check --no-lock supabase/functions/aqx-time-exchange-bridge/index.ts
+      - name: Validate availability feature wiring
+        run: |
+          grep -q "demo.js?v=20261225-time-availability" account.html
+          grep -q "demo.js?v=20261225-time-availability" bookings.html
+          grep -Fq "availability-form" demo.js
+          grep -Fq "booking_time_suggestions" supabase/functions/aqx-time-exchange-bridge/index.ts
+          test -f supabase/migrations/20261225170000_aqx_time_availability_engine.sql
+          test -f supabase/migrations/20261225170100_aqx_shared_time_timezone_labels.sql
