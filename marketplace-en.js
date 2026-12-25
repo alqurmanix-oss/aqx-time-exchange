@@ -11,7 +11,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => 
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 const formatHours = (value) => Number(value || 0).toFixed(2);
-const categories = ["All categories", ...((live.categories || []).map((item) => item.name))];
+const categories = ["All categories", ...Array.from(new Set((live.categories || []).map((item) => categoryLabel(item.name))))];
 const offers = (live.offers || []).filter((item) => item.status === "active");
 const state = { category: "All categories", query: "" };
 
@@ -28,7 +28,7 @@ function categoryLabel(name) {
     "تسويق": "Marketing",
     "استشارات": "Consulting"
   };
-  return known[name] || name;
+  return known[name] || "Community services";
 }
 
 function render() {
@@ -84,6 +84,37 @@ function render() {
     state.query = event.target.value;
     const cursor = state.query.length;
     render();
+
+document.addEventListener("click", (event) => {
+  const logout = event.target.closest("[data-reset-demo]");
+  if (logout) {
+    event.preventDefault();
+    sessionStorage.removeItem("aqx_time_exchange_service_session");
+    location.replace("https://id.alqurmanix.com/login.html?return_to=" + encodeURIComponent(location.origin + "/dashboard.html"));
+    return;
+  }
+  const menu = event.target.closest("[data-menu-toggle]");
+  if (menu) {
+    const sidebar = $("#member-sidebar");
+    const isOpen = sidebar?.classList.toggle("is-open") || false;
+    menu.setAttribute("aria-expanded", String(isOpen));
+    document.body.classList.toggle("menu-open", isOpen);
+    return;
+  }
+  if (event.target.closest("[data-menu-close]")) {
+    $("#member-sidebar")?.classList.remove("is-open");
+    document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    $("#member-sidebar")?.classList.remove("is-open");
+    document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  }
+});
     $("#market-search").focus();
     $("#market-search").setSelectionRange(cursor, cursor);
   });
