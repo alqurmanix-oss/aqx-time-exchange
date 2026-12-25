@@ -57,7 +57,7 @@ function providerRequests(){
 function bookings(){
  const rows=demo.bookings.map(x=>{
   const raw=x.raw||{},actions=[];
-  if(raw.status==="accepted"&&raw.scheduled_start_at&&!raw.schedule_confirmed_at&&raw.requester_user_id===currentUserId)actions.push('<button class="text-action" data-confirm-schedule="'+x.id+'">تأكيد الموعد</button>');
+  if(raw.status==="accepted"&&raw.scheduled_start&&!raw.schedule_confirmed_at&&raw.requester_user_id===currentUserId)actions.push('<button class="text-action" data-confirm-schedule="'+x.id+'">تأكيد الموعد</button>');
   if(["requested","accepted"].includes(raw.status))actions.push('<button class="text-action" data-cancel="'+x.id+'">إلغاء الحجز</button>');
   if(raw.status==="in_progress"&&raw.provider_id===currentUserId)actions.push('<button class="text-action" data-booking-confirm="'+x.id+'">تأكيد الإتمام</button>');
   actions.push('<a class="text-action" href="./execution-room.html?booking='+x.id+'">غرفة التنفيذ</a>');
