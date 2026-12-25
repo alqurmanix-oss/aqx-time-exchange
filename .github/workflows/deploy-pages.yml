@@ -40,7 +40,7 @@ jobs:
           grep -q "demo.js?v=20261225-smart-matching" marketplace.html
           grep -Fq "smartMatchSection" demo.js
           grep -Fq "smart_matches" supabase/functions/aqx-time-exchange-bridge/index.ts
-          test -f supabase/migrations/20261225210000_aqx_smart_match_interests.sql
+          test -f supabase/migrations/20261225165354_aqx_smart_match_interests.sql
           grep -Fq "search_offers" demo.js
           grep -q "market-country" demo.js
           grep -q "market-city" demo.js
