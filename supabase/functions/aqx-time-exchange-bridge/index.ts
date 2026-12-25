@@ -181,7 +181,12 @@ async function dispatch(userId:string,action:string,payload:any){
    const old=unique.get(o.offer_id);
    if(!old||Number(o.relevance||0)>Number(old.relevance||0))unique.set(o.offer_id,o);
   }
-  const candidates=[...unique.values()].slice(0,100);
+  const candidateRows=[...unique.values()].slice(0,100);
+  const candidateIds=[...new Set(candidateRows.map((o:any)=>o.offer_id))];
+  const {data:serviceRows,error:serviceError}=await s.from("service_offers").select("id").in("id",candidateIds).eq("offer_type","service").eq("status","published");
+  if(serviceError)throw serviceError;
+  const serviceIds=new Set((serviceRows||[]).map((o:any)=>o.id));
+  const candidates=candidateRows.filter((o:any)=>serviceIds.has(o.offer_id));
   const providerIds=[...new Set(candidates.map((o:any)=>o.provider_user_id))];
   if(!providerIds.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
   const [profiles,reviews]=await Promise.all([
