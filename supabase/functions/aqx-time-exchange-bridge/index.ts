@@ -148,7 +148,7 @@ async function dispatch(userId:string,action:string,payload:any){
  if(action==="create_review"){const {data,error}=await s.rpc("submit_booking_review",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_rating:Number(payload.rating),p_review_text:String(payload.comment||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
 
  if(action==="save_match_interest"){
-  const skillName=String(payload.skill_name||"").trim().replace(/\\s+/g," ");
+  const skillName=String(payload.skill_name||"").trim().replace(/\s+/g," ");
   if(skillName.length<2||skillName.length>80)throw new Error("اكتب مهارة من حرفين إلى 80 حرفًا.");
   const {count,error:countError}=await s.from("member_skill_interests").select("id",{count:"exact",head:true}).eq("user_id",userId);
   if(countError)throw countError;
