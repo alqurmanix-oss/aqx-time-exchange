@@ -34,11 +34,18 @@ function shell(content){
 function head(kicker,title,sub,action=""){return `<div class="page-heading"><div><span class="eyebrow">${kicker}</span><h1>${title}</h1><p>${sub}</p></div>${action}</div>`;}
 function stats(items){return `<section class="metric-grid">${items.map(([label,value,note,ico])=>`<article class="metric-card"><div class="metric-head"><span>${label}</span><b>${ico}</b></div><strong class="metric-value">${value}</strong><small>${note}</small></article>`).join("")}</section>`;}
 function table(headers,rows){return `<div class="table-wrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${headers.length}" class="table-empty">لا توجد بيانات في هذا العرض.</td></tr>`}</tbody></table></div>`;}
+let marketState={offers:[],loading:false,error:"",offset:0,limit:20,hasMore:false,category:"الكل",query:"",country:"",city:"",mode:""};
 function market(){
  const cats=["الكل",...live.categories.map(x=>x.name)];
- const shown=demo.catalog.filter(x=>(demo.filters.category==="الكل"||x.category===demo.filters.category)&&((x.name+" "+x.description+" "+x.provider).includes(demo.filters.query)));
- return head("تبادل المهارات والخبرات","سوق الخدمات","اكتشف خدمة مناسبة، اطلبها، واتفق على موعد مع مقدمها.",'<a class="primary-action" href="./offers.html">اعرض خدمتك ←</a>')+
- `<section class="panel search-panel"><div class="search-row"><input id="market-search" type="search" placeholder="ابحث عن خدمة أو مهارة…" value="${esc(demo.filters.query)}"><select id="market-category">${cats.map(c=>`<option ${demo.filters.category===c?"selected":""}>${esc(c)}</option>`).join("")}</select><span class="result-count">${shown.length} خدمات</span></div><div class="category-chips">${cats.map(c=>`<button class="chip ${demo.filters.category===c?"selected":""}" data-category="${esc(c)}">${esc(c)}</button>`).join("")}</div></section><section class="service-grid" id="service-grid">${shown.map(x=>`<article class="service-card"><div class="service-top"><span class="service-category">${esc(x.category)}</span><span class="rating">تبادل بالوقت</span></div><h2>${esc(x.name)}</h2><p>${esc(x.description)}</p><div class="provider-line"><span class="mini-avatar">${x.provider.slice(0,1)}</span><span>مقدم الخدمة<strong>${esc(x.provider)}</strong></span></div><div class="service-bottom"><span><b>${fmt(x.hours)}</b> ساعة خدمة</span><button class="primary-action small" data-request="${esc(x.id)}">اطلب الخدمة</button></div></article>`).join("")||'<div class="panel empty-state">لا توجد خدمات مطابقة. جرّب كلمة بحث أخرى.</div>'}</section><p class="demo-footnote">يُرسل الطلب إلى محرك بورصة الوقت ويُسجل في قاعدة البيانات.</p>`;
+ const shown=marketState.offers.filter(x=>marketState.category==="الكل"||x.category===marketState.category);
+ const cards=shown.map(x=>'<article class="service-card"><div class="service-top"><span class="service-category">'+esc(x.category)+'</span><span class="rating">عرض منشور</span></div><h2>'+esc(x.name)+'</h2><p>'+esc(x.description)+'</p><div class="provider-line"><span class="mini-avatar">'+esc(x.provider.slice(0,1))+'</span><span>مقدم الخدمة<strong>'+esc(x.provider)+'</strong></span></div><div class="market-meta"><span>⌖ '+esc([x.city,x.country].filter(Boolean).join(" · ")||"الموقع غير محدد")+'</span><span>◈ '+esc(x.delivery_label)+'</span></div><div class="service-bottom"><span><b>'+fmt(x.hours)+'</b> ساعة خدمة</span><button class="primary-action small" data-request="'+esc(x.id)+'">اطلب الخدمة</button></div></article>').join("");
+ const resultText=marketState.loading?"جارٍ البحث في عروض المجتمع العالمي…":marketState.error?esc(marketState.error):cards||"لا توجد خدمات مطابقة في هذه الصفحة. جرّب تعديل البحث أو الفلاتر.";
+ return head("تبادل المهارات والخبرات","سوق الخدمات العالمي","اكتشف خدمات الأعضاء المنشورة، وابحث حسب الدولة والمدينة وطريقة تقديم الخدمة.",'<a class="primary-action" href="./offers.html">اعرض خدمتك ←</a>')+
+ '<section class="panel search-panel"><div class="market-search-main"><label class="market-field market-keyword"><span>ابحث عن خدمة أو مهارة</span><input id="market-search" type="search" placeholder="مثال: تصميم، ترجمة، برمجة…" value="'+esc(marketState.query)+'"></label><label class="market-field"><span>الدولة (اختياري)</span><input id="market-country" maxlength="2" placeholder="رمز الدولة مثل EG" value="'+esc(marketState.country)+'"></label><label class="market-field"><span>المدينة</span><input id="market-city" maxlength="80" placeholder="اسم المدينة" value="'+esc(marketState.city)+'"></label></div><div class="market-search-filters"><label class="market-field"><span>التصنيف</span><select id="market-category">'+cats.map(c=>'<option '+(marketState.category===c?"selected":"")+'>'+esc(c)+'</option>').join("")+'</select></label><label class="market-field"><span>طريقة تقديم الخدمة</span><select id="market-mode"><option value="">كل الطرق</option><option value="remote" '+(marketState.mode==="remote"?"selected":"") +'>عن بُعد</option><option value="in_person" '+(marketState.mode==="in_person"?"selected":"") +'>حضوري</option><option value="hybrid" '+(marketState.mode==="hybrid"?"selected":"") +'>عن بُعد أو حضوري</option></select></label><button type="button" class="secondary-action market-reset" data-market-reset>مسح الفلاتر</button><span class="result-count">'+(marketState.loading?"…":shown.length+" خدمة")+'</span></div></section>'+
+ '<section class="market-results-head"><div><span class="eyebrow">اكتشاف عالمي</span><b>الخدمات المتاحة</b></div><small>النتائج من العروض المنشورة في قاعدة البيانات</small></section>'+
+ (marketState.loading?'<section class="panel market-loading"><span class="loading-orbit"></span><b>نبحث لك عن أفضل تطابق…</b><small>يتم تحديث النتائج من السوق المباشر</small></section>':marketState.error?'<section class="panel empty-state market-error"><b>تعذر تحميل نتائج السوق</b><p>'+esc(marketState.error)+'</p><button type="button" class="secondary-action" data-market-retry>إعادة المحاولة</button></section>':cards?'<section class="service-grid" id="service-grid">'+cards+'</section>':'<section class="panel empty-state" id="service-grid"><div class="empty-icon">⌕</div><b>لا توجد خدمات مطابقة حاليًا</b><p>جرّب كلمة بحث أخرى أو غيّر الدولة والمدينة وطريقة تقديم الخدمة.</p></section>')+
+ '<section class="market-pagination"><button class="secondary-action" type="button" data-market-prev '+(marketState.offset===0||marketState.loading?"disabled":"") +'>السابق</button><span>صفحة '+(Math.floor(marketState.offset/marketState.limit)+1)+'</span><button class="primary-action small" type="button" data-market-next '+(!marketState.hasMore||marketState.loading?"disabled":"") +'>التالي</button></section>'+
+ '<p class="demo-footnote">لا تظهر في السوق إلا الخدمات المنشورة. بيانات مقدمي الخدمات لا تتضمن تقييمات غير معتمدة.</p>';
 }
 function dashboard(){
  return head("أهلاً بك في مجتمع AQX","مساحة العضو","تابع نشاطك، رصيدك، خدماتك، وحجوزاتك من مكان واحد.",'<a class="primary-action" href="./marketplace.html">اكتشف الخدمات ←</a>')+
@@ -136,10 +143,35 @@ function account(){
 }
 const renderers={dashboard,market,bookings,inbox:providerRequests,offers,ledger,trust,membership,account,notifications};
 $("#app").innerHTML=shell((renderers[page]||dashboard)());
+if(page==="market")loadMarketOffers(true);
 function toast(msg){const el=$("#toast");if(!el)return;el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
-function renderMarket(){const grid=$("#service-grid");if(!grid)return;const content=market();const tmp=document.createElement("div");tmp.innerHTML=content;const fresh=tmp.querySelector("#service-grid");grid.replaceWith(fresh);const count=tmp.querySelector(".result-count");$(".result-count")?.replaceWith(count);}
-document.addEventListener("input",e=>{if(e.target.id==="market-search"){demo.filters.query=e.target.value;renderMarket();const el=$("#market-search");el?.focus();el?.setSelectionRange(el.value.length,el.value.length);}});
-document.addEventListener("change",e=>{if(e.target.id==="market-category"){demo.filters.category=e.target.value;renderMarket();}});
+function renderMarket(){const app=$("#app");if(!app||page!=="market")return;app.innerHTML=shell(market());}
+let marketTimer=0,marketRequest=0;
+async function loadMarketOffers(reset=true){
+ if(page!=="market")return;
+ if(reset)marketState.offset=0;
+ const request=++marketRequest;marketState.loading=true;marketState.error="";renderMarket();
+ try{
+  const result=await api("search_offers",{query:marketState.query,locale:live.profile?.locale||"ar",country_code:marketState.country.trim().toUpperCase()||null,city:marketState.city.trim()||null,delivery_mode:marketState.mode||null,limit:marketState.limit,offset:marketState.offset});
+  if(request!==marketRequest)return;
+  if(!result?.success)throw new Error(result?.error||"لم تصل نتائج صالحة من السوق.");
+  const rows=Array.isArray(result.offers)?result.offers:[];
+  marketState.offers=rows.map(x=>({id:x.offer_id,name:x.title||"خدمة",description:x.description||"",provider:String(x.provider_user_id||"").slice(0,8),category:live.categories.find(c=>c.id===x.category_id)?.name||"خدمات متنوعة",hours:Number(x.duration_minutes||0)/60,city:x.city||"",country:x.country_code||"",delivery_label:x.delivery_mode==="in_person"?"حضوري":x.delivery_mode==="hybrid"?"عن بُعد أو حضوري":"عن بُعد"}));
+  marketState.hasMore=rows.length===marketState.limit;
+ }catch(error){if(request!==marketRequest)return;marketState.offers=[];marketState.hasMore=false;marketState.error=error.message||"حدث خطأ أثناء البحث.";}
+ marketState.loading=false;renderMarket();
+}
+function scheduleMarketSearch(){clearTimeout(marketTimer);marketTimer=setTimeout(()=>loadMarketOffers(true),320);}
+
+document.addEventListener("input",e=>{
+ if(e.target.id==="market-search"){marketState.query=e.target.value;scheduleMarketSearch();}
+ if(e.target.id==="market-country"){marketState.country=e.target.value;scheduleMarketSearch();}
+ if(e.target.id==="market-city"){marketState.city=e.target.value;scheduleMarketSearch();}
+});
+document.addEventListener("change",e=>{
+ if(e.target.id==="market-category"){marketState.category=e.target.value;renderMarket();}
+ if(e.target.id==="market-mode"){marketState.mode=e.target.value;loadMarketOffers(true);}
+});
 document.addEventListener("click",async e=>{
  const logout=e.target.closest("[data-reset-demo]"); if(logout){e.preventDefault();e.stopImmediatePropagation();sessionStorage.removeItem("aqx_time_exchange_service_session");location.replace("https://id.alqurmanix.com/login.html?return_to="+encodeURIComponent(location.origin+"/dashboard.html"));return;}
  const request=e.target.closest("[data-request]"); if(request){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("request_booking",{offer_id:request.dataset.request,notes:prompt("تفاصيل طلب الخدمة (اختياري):")||"",timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"});if(r?.success){toast("تم إرسال الطلب وحفظه في قاعدة البيانات.");location.reload();}else toast(r?.error||"تعذر إرسال الطلب");}catch(x){toast(x.message);}return;}
@@ -163,6 +195,10 @@ document.addEventListener("submit",async e=>{
  if(f.id==="skill-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("create_member_skill",{skill_name:v.get("skill_name"),evidence_url:v.get("evidence_url")});if(r?.success){toast("أُضيفت المهارة إلى جوازك.");location.reload();}else toast(r?.error||"تعذر إضافة المهارة");}catch(x){toast(x.message);}return;}
 },true);
 document.addEventListener("click",async e=>{
+ const marketReset=e.target.closest("[data-market-reset]");if(marketReset){e.preventDefault();marketState={...marketState,offers:[],loading:false,error:"",offset:0,category:"الكل",query:"",country:"",city:"",mode:""};loadMarketOffers(true);return;}
+ const marketRetry=e.target.closest("[data-market-retry]");if(marketRetry){e.preventDefault();loadMarketOffers(false);return;}
+ const marketPrev=e.target.closest("[data-market-prev]");if(marketPrev){e.preventDefault();if(marketState.offset>=marketState.limit){marketState.offset-=marketState.limit;loadMarketOffers(false);}return;}
+ const marketNext=e.target.closest("[data-market-next]");if(marketNext){e.preventDefault();if(marketState.hasMore){marketState.offset+=marketState.limit;loadMarketOffers(false);}return;}
  const notificationRead=e.target.closest("[data-notification-read]");if(notificationRead){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("mark_notification_read",{notification_id:notificationRead.dataset.notificationRead});if(r?.success){toast("تم تحديث الإشعار.");location.reload();}else toast(r?.error||"تعذر تحديث الإشعار");}catch(x){toast(x.message);}return;}
  const notificationReadAll=e.target.closest("[data-notifications-read-all]");if(notificationReadAll){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("mark_all_notifications_read",{});if(r?.success){toast("تم تعليم الإشعارات كمقروءة.");location.reload();}else toast(r?.error||"تعذر تحديث الإشعارات");}catch(x){toast(x.message);}return;}
  const skillDelete=e.target.closest("[data-skill-delete]");if(skillDelete){e.preventDefault();e.stopImmediatePropagation();if(!confirm("حذف هذه المهارة من جوازك؟"))return;try{const r=await api("delete_member_skill",{skill_id:skillDelete.dataset.skillDelete});if(r?.success){toast("تم حذف المهارة.");location.reload();}else toast(r?.error||"تعذر حذف المهارة");}catch(x){toast(x.message);}return;}

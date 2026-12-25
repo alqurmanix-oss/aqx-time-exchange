@@ -140,7 +140,25 @@ async function dispatch(userId:string,action:string,payload:any){
  }
  if(action==="open_dispute"){const {data,error}=await s.rpc("open_dispute",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_reason_code:"member_report",p_description:String(payload.reason||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
  if(action==="create_review"){const {data,error}=await s.rpc("submit_booking_review",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_rating:Number(payload.rating),p_review_text:String(payload.comment||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
- if(action==="search_offers"){const {data,error}=await s.rpc("search_service_offers_global",{p_query:String(payload.query||""),p_locale:String(payload.locale||"ar"),p_country_code:payload.country_code||null,p_city:payload.city||null,p_delivery_mode:payload.delivery_mode||null,p_limit:Math.min(100,Number(payload.limit)||20),p_offset:Math.max(0,Number(payload.offset)||0)});if(error)throw error;return {success:true,offers:data||[]};}
+ if(action==="search_offers"){
+  const query=String(payload.query||"").trim().slice(0,160),locale=String(payload.locale||"ar");
+  const country=String(payload.country_code||"").trim().toUpperCase(),city=String(payload.city||"").trim();
+  const delivery=String(payload.delivery_mode||"");
+  if(!["ar","en"].includes(locale))throw new Error("لغة البحث غير مدعومة.");
+  if(country&&!/^[A-Z]{2}$/.test(country))throw new Error("رمز الدولة يجب أن يتكون من حرفين مثل EG.");
+  if(city.length>80)throw new Error("اسم المدينة أطول من الحد المسموح.");
+  if(delivery&&!["remote","in_person","hybrid"].includes(delivery))throw new Error("طريقة تقديم الخدمة غير صالحة.");
+  const {data,error}=await s.rpc("search_service_offers_global",{p_query:query,p_locale:locale,p_country_code:country||null,p_city:city||null,p_delivery_mode:delivery||null,p_limit:Math.min(100,Number(payload.limit)||50),p_offset:Math.max(0,Number(payload.offset)||0)});
+  if(error)throw error;
+  const ids=[...new Set((data||[]).map((x:any)=>x.provider_user_id).filter(Boolean))];
+  const profilesById=new Map();
+  if(ids.length){
+   const {data:profiles,error:profileError}=await s.from("member_profiles").select("user_id,display_name,avatar_url,country_code,city").in("user_id",ids);
+   if(profileError)throw profileError;
+   for(const p of profiles||[])profilesById.set(p.user_id,p);
+  }
+  return {success:true,offers:(data||[]).map((o:any)=>{const p=profilesById.get(o.provider_user_id)||{};return {...o,provider_name:p.display_name||"عضو AQX",provider_avatar_url:p.avatar_url||null,provider_city:p.city||o.city||null,provider_country_code:p.country_code||o.country_code||null};})};
+ }
  if(action==="room_get"){
   const bookingId=String(payload.booking_id||"");
   if(!/^[0-9a-f-]{36}$/i.test(bookingId))throw new Error("رقم الحجز غير صالح.");
