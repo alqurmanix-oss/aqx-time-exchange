@@ -30,7 +30,7 @@ create or replace function app_private.request_booking(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'app_private'
+set search_path = ''
 as $function$
 declare
   o app_private.service_offers%rowtype;
@@ -129,7 +129,7 @@ create or replace function app_private.propose_booking_schedule(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'app_private'
+set search_path = ''
 as $function$
 declare
   b app_private.bookings%rowtype;
@@ -199,7 +199,7 @@ create or replace function app_private.confirm_booking_schedule(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'app_private'
+set search_path = ''
 as $function$
 declare b app_private.bookings%rowtype;
 begin
@@ -235,7 +235,7 @@ create or replace function app_private.start_booking(p_booking_id uuid, p_actor_
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'app_private'
+set search_path = ''
 as $function$
 declare b app_private.bookings%rowtype;
 begin
