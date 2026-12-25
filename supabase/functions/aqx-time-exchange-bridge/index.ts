@@ -108,8 +108,14 @@ async function dispatch(userId:string,action:string,payload:any){
  }
  if(action==="create_offer"){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
+  const deliveryMode=["remote","in_person","hybrid"].includes(payload.delivery_mode)?payload.delivery_mode:"remote";
+  const country=String(payload.country_code||"").trim().toUpperCase(),city=String(payload.city||"").trim(),timezone=String(payload.timezone||"UTC").trim();
   if(!title||!description||!categoryId)throw new Error("أكمل عنوان الخدمة ووصفها وتصنيفها.");
-  const {data:o,error}=await s.from("service_offers").insert({provider_user_id:userId,category_id:categoryId,title:title.slice(0,180),description:description.slice(0,10000),duration_minutes:duration,delivery_mode:["remote","in_person","hybrid"].includes(payload.delivery_mode)?payload.delivery_mode:"remote",timezone:"UTC",status:"draft"}).select("id").single();if(error)throw error;
+  if(country&&!/^[A-Z]{2}$/.test(country))throw new Error("رمز الدولة يجب أن يتكون من حرفين مثل EG.");
+  if(city.length>80)throw new Error("اسم المدينة أطول من الحد المسموح.");
+  if(deliveryMode==="in_person"&&(!country||!city))throw new Error("الخدمة الحضورية تتطلب تحديد الدولة والمدينة.");
+  try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("المنطقة الزمنية غير صحيحة. استخدم اسمًا مثل Africa/Cairo.");}
+  const {data:o,error}=await s.from("service_offers").insert({provider_user_id:userId,category_id:categoryId,title:title.slice(0,180),description:description.slice(0,10000),duration_minutes:duration,delivery_mode:deliveryMode,timezone,country_code:country||null,city:city||null,status:"draft"}).select("id").single();if(error)throw error;
   const {data:published,error:pe}=await s.rpc("publish_offer",{p_offer_id:o.id,p_actor_user_id:userId});if(pe)throw pe;return {success:true,offer_id:o.id,result:published};
  }
  if(action==="update_offer"){
