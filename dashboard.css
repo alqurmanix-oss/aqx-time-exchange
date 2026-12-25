@@ -118,3 +118,20 @@
 .match-empty p{margin:0;font-size:10px}
 .match-error{color:#9b3440}
 @media(max-width:720px){.match-interest-form,.match-grid{grid-template-columns:1fr}.match-interest-form .primary-action{justify-self:start}.match-card{padding:14px}}
+
+
+/* AQX Time Availability */
+.availability-list{display:grid;gap:8px;margin-top:14px}
+.availability-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.availability-row>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.availability-row b{font-size:11px;min-width:76px}
+.availability-row small{font-size:10px;color:var(--muted)}
+.availability-suggestions{margin-top:14px}
+.availability-slot-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.availability-slot{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.availability-slot>div{display:grid;gap:4px}
+.availability-slot b{font-size:9px;color:var(--muted)}
+.availability-slot strong{font-size:13px;color:var(--ink)}
+.availability-slot small{font-size:9px;color:var(--muted);direction:ltr;text-align:right}
+.availability-slot button,.availability-slot>.state-pill{grid-column:1/-1;justify-self:start}
+@media(max-width:650px){.availability-slot-list{grid-template-columns:1fr}.availability-slot{grid-template-columns:1fr 1fr}}
