@@ -34,5 +34,5 @@ jobs:
           grep -q "demo.js?v=20261225-time-availability" bookings.html
           grep -Fq "availability-form" demo.js
           grep -Fq "booking_time_suggestions" supabase/functions/aqx-time-exchange-bridge/index.ts
-          test -f supabase/migrations/20261225170000_aqx_time_availability_engine.sql
-          test -f supabase/migrations/20261225170100_aqx_shared_time_timezone_labels.sql
+          test -f supabase/migrations/20261225170215_aqx_time_availability_engine.sql
+          test -f supabase/migrations/20261225170230_aqx_shared_time_timezone_labels.sql
