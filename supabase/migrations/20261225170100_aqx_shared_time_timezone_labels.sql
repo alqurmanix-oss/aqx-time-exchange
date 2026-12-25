@@ -62,7 +62,7 @@ begin
  return jsonb_build_object('slots',slots,'requester_has_availability',req_ready,'provider_has_availability',prov_ready,
   'requester_timezone',req_tz,'provider_timezone',prov_tz,'duration_minutes',b.agreed_minutes);
 end;
-$function$
+$function$;
 
 revoke all on function app_private.get_booking_time_suggestions(uuid,uuid,integer) from public,anon,authenticated;
 grant execute on function app_private.get_booking_time_suggestions(uuid,uuid,integer) to service_role;
