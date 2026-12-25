@@ -29,7 +29,7 @@ jobs:
         run: |
           for page in dashboard marketplace bookings provider-requests offers time-ledger trust-center membership account; do
             test -f "${page}.html"
-            grep -q "demo.js?v=20261211-bridgefix3" "${page}.html"
+            grep -q "demo.js?v=20261225-member-passport" "${page}.html"
           done
           test -f execution-room.html
           grep -q "execution-room.js" execution-room.html
