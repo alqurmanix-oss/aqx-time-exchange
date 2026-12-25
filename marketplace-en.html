@@ -10,17 +10,10 @@
   <style>
     html,body{direction:ltr;text-align:left}
     .skip-link{left:8px;right:auto}
-    .dash-topbar{direction:ltr}
-    .dashboard-shell{direction:ltr;grid-template-columns:minmax(0,1fr)}
-    .main-content{direction:ltr;text-align:left}
-    .page-heading{direction:ltr}
-    .search-row{direction:ltr}
-    .search-row input{min-width:0}
-    .service-card{direction:ltr;text-align:left}
-    .service-top,.service-bottom,.provider-line{direction:ltr}
-    .provider-line{justify-content:flex-start}
-    .service-bottom .primary-action{margin-left:auto}
-    .dash-footer{direction:ltr}
+    .dash-topbar,.dashboard-shell,.sidebar,.main-content,.page-heading,.search-row,.service-card,.service-top,.service-bottom,.provider-line,.dash-footer{direction:ltr;text-align:left}
+    .dashboard-shell{grid-template-columns:250px minmax(0,1fr)}
+    .sidebar{border-left:0;border-right:1px solid var(--line)}
+    .side-link.active{box-shadow:inset 3px 0 var(--purple)}
     .market-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
     .market-intro p{margin:4px 0 0;color:var(--muted);font-size:12px}
     .market-intro h1{margin:3px 0 0;font-size:clamp(26px,3vw,36px)}
@@ -31,36 +24,55 @@
     .market-count{font-size:10px;color:var(--muted);white-space:nowrap}
     .market-empty{grid-column:1/-1;padding:42px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;background:#fff}
     .market-status{font-size:10px;color:var(--muted);margin:12px 2px}
-    .market-brand{display:flex;align-items:center;gap:11px}
-    .market-brand small{display:block;color:var(--muted);font-size:11px}
-    .market-brand b{display:block;font:800 11px Arial;letter-spacing:1.5px;color:var(--purple)}
-    .market-actions{display:flex;align-items:center;gap:16px;font-size:11px;font-weight:750}
-    .market-actions a:last-child{color:var(--purple)}
-    @media(max-width:620px){.market-intro{align-items:flex-start;flex-direction:column}.market-actions{gap:10px}.market-toolbar{align-items:stretch}.market-toolbar input,.market-toolbar select{width:100%;min-width:0}.market-count{width:100%}}
+    .top-actions{direction:ltr}
+    .reset-demo{border:0;background:transparent;color:#716d82;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+    .service-bottom .primary-action{margin-left:auto}
+    @media(max-width:720px){.dashboard-shell{display:block}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.market-intro{align-items:flex-start;flex-direction:column}.market-toolbar{align-items:stretch}.market-toolbar input,.market-toolbar select{width:100%;min-width:0}.market-count{width:100%}}
   </style>
   <script type="module" src="./marketplace-en.js?v=20261225-native-en"></script>
 </head>
 <body data-page="market">
   <a class="skip-link" href="#app-main">Skip to main content</a>
   <header class="dash-topbar">
-    <a class="market-brand" href="./marketplace-en.html" aria-label="AQX Time Exchange home">
+    <button class="menu-toggle" type="button" data-menu-toggle aria-label="Open navigation menu" aria-expanded="false">☰</button>
+    <a class="brand" href="./dashboard.html" aria-label="AQX Time Exchange dashboard">
       <span class="brand-mark">AQX</span>
       <span><b>TIME EXCHANGE</b><small>A global skill-sharing community</small></span>
     </a>
-    <nav class="market-actions" aria-label="Main navigation">
-      <a href="./dashboard.html">Member dashboard</a>
-      <a href="./offers.html">Offer a service ↗</a>
-    </nav>
-  </header>
-  <main id="app-main" class="main-content">
-    <div id="app">
-      <div class="demo-loading" role="status">Loading your secure marketplace…</div>
+    <div class="top-actions">
+      <span class="demo-chip">● AQX session active</span>
+      <button class="reset-demo" type="button" data-reset-demo>Sign out securely</button>
+      <a class="market-link" href="./marketplace-en.html">Marketplace ↗</a>
     </div>
-    <footer class="dash-footer">
-      <b>AQX TIME EXCHANGE</b>
-      <span>Powered by the AQX Time Exchange platform.</span>
-    </footer>
-  </main>
+  </header>
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="member-sidebar">
+      <a class="member-mini" href="./account.html">
+        <div class="avatar">A</div>
+        <div><strong>AQX Member</strong><small>Verified AQX account</small></div>
+      </a>
+      <nav class="side-nav" aria-label="Member navigation">
+        <a class="side-link" href="./dashboard.html"><span>⌂</span>Overview</a>
+        <a class="side-link active" href="./marketplace-en.html" aria-current="page"><span>⌕</span>Service marketplace</a>
+        <a class="side-link" href="./bookings.html"><span>▦</span>My bookings</a>
+        <a class="side-link" href="./provider-requests.html"><span>↙</span>Incoming requests</a>
+        <a class="side-link" href="./offers.html"><span>◇</span>My listings</a>
+        <a class="side-link" href="./time-ledger.html"><span>◷</span>Time balance &amp; history</a>
+        <a class="side-link" href="./trust-center.html"><span>☆</span>Reviews &amp; disputes</a>
+        <a class="side-link" href="./membership.html"><span>✧</span>Membership &amp; benefits</a>
+        <a class="side-link" href="./account.html"><span>◎</span>My profile</a>
+      </nav>
+      <div class="sidebar-note">
+        <span>The Time Exchange Principle</span>
+        <p>One completed hour of service earns one hour of time balance. Time is not money and cannot be bought, sold, or withdrawn.</p>
+      </div>
+    </aside>
+    <button class="sidebar-scrim" type="button" data-menu-close aria-label="Close navigation menu"></button>
+    <main id="app-main" class="main-content">
+      <div id="app"><div class="demo-loading" role="status">Loading your secure marketplace…</div></div>
+      <footer class="dash-footer"><b>AQX TIME EXCHANGE</b><span>Connected to the AQX Time Exchange engine.</span></footer>
+    </main>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
