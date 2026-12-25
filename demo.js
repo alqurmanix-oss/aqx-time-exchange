@@ -80,8 +80,6 @@ function bookings(){
   actions.push('<a class="text-action" href="./execution-room.html?booking='+x.id+'">غرفة التنفيذ</a>');
   return '<tr><td><b>'+x.id.slice(0,8)+'</b></td><td>'+x.service+'</td><td>'+x.person+'</td><td>'+x.date+'</td><td>'+fmt(x.hours)+' س</td><td><span class="state-pill">'+x.status+'</span></td><td>'+actions.join(' · ')+'</td></tr>';
  });
- return head("إدارة المواعيد","حجوزاتي","طلبات واردة وصادرة، حجوزات قادمة، وسجل الخدمات المكتملة.")+
- stats([["كل الحجوزات",demo.bookings.length,"سجلات فعلية","▦"],["قادمة",demo.bookings.filter(x=>x.kind==="قادمة").length,"تحتاج متابعة","◷"],["مكتملة",demo.bookings.filter(x=>x.status==="مكتمل").length,"خدمات تم تنفيذها","✓"],["طلبات صادرة",demo.requests.length,"من سوق الخدمات","＋"]])+
  const suggestionPanels=Object.entries(bookingSuggestions).map(([bookingId,data])=>{
   const slots=Array.isArray(data.slots)?data.slots:[];
   const booking=demo.bookings.find(v=>v.id===bookingId),canPropose=booking?.raw?.provider_id===currentUserId;
