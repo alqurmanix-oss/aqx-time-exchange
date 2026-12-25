@@ -62,3 +62,29 @@
 .notification-read-label{font-size:10px;color:var(--muted)}
 .notification-item.is-read{opacity:.78}
 @media(max-width:520px){.notification-item{padding:12px;gap:9px}.notification-title{align-items:flex-start;flex-direction:column;gap:3px}}
+
+/* AQX Global Marketplace Discovery */
+.market-search-main,.market-search-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(2,minmax(120px,1fr));gap:12px;align-items:end}
+.market-search-filters{grid-template-columns:repeat(2,minmax(140px,1fr)) auto auto;margin-top:14px}
+.market-field{display:grid;gap:7px;min-width:0}
+.market-field>span{font-size:10px;font-weight:850;color:var(--muted)}
+.market-field input,.market-field select{width:100%;min-width:0;min-height:43px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;font-size:12px;outline:none}
+.market-field input:focus,.market-field select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(93,75,180,.1)}
+.market-reset{min-height:42px;white-space:nowrap}
+.market-results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 2px 12px}
+.market-results-head>div{display:grid;gap:3px}
+.market-results-head b{font-size:15px}
+.market-results-head small{font-size:10px;color:var(--muted)}
+.market-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:10px}
+.market-meta span{border:1px solid var(--line);border-radius:30px;padding:5px 8px;background:#fafbff}
+.market-pagination{display:flex;justify-content:center;align-items:center;gap:18px;margin:20px 0}
+.market-pagination>span{font-size:11px;font-weight:850;color:var(--muted)}
+.market-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.market-loading{min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+.market-loading b{font-size:13px}
+.market-loading small{font-size:10px;color:var(--muted)}
+.loading-orbit{width:28px;height:28px;border:3px solid #e8e5f7;border-top-color:var(--purple);border-radius:50%;animation:aqx-market-spin .8s linear infinite}
+@keyframes aqx-market-spin{to{transform:rotate(360deg)}}
+.market-error{color:#9b3440}
+@media(max-width:720px){.market-search-main{grid-template-columns:1fr 1fr}.market-keyword{grid-column:1/-1}.market-search-filters{grid-template-columns:1fr 1fr}.market-reset{width:100%}}
+@media(max-width:420px){.market-search-main,.market-search-filters{grid-template-columns:1fr}.market-keyword{grid-column:auto}.market-results-head{align-items:flex-start;flex-direction:column}}
