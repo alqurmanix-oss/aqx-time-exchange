@@ -15,7 +15,7 @@ async function bootstrap(userId:string){
  const {error:we}=await s.from("time_wallets").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});if(we)throw we;
  const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes]=await Promise.all([
   s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,city,locale,timezone,account_status").eq("user_id",userId).single(),
-  s.from("time_wallets").select("available_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
+  s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
   s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
   s.from("service_offers").select("id,provider_user_id,category_id,title,description,duration_minutes,status,delivery_mode,country_code,city,created_at,category:service_categories(id,name)").in("status",["published","paused"]).order("created_at",{ascending:false}).limit(250),
   s.from("bookings").select("id,offer_id,requester_user_id,provider_user_id,status,scheduled_start_at,agreed_minutes,requester_note,created_at,offer:service_offers(id,title,category_id)").or("requester_user_id.eq."+userId+",provider_user_id.eq."+userId).order("created_at",{ascending:false}).limit(250),
@@ -27,7 +27,7 @@ async function bootstrap(userId:string){
  const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
- return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data.available_minutes||0)/60,earned:Number(wallet.data.lifetime_earned_minutes||0)/60,spent:Number(wallet.data.lifetime_spent_minutes||0)/60,categories:cats,offers:off,
+ return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data.available_minutes||0)/60,earned:Number(wallet.data.lifetime_earned_minutes||0)/60,spent:Number(wallet.data.lifetime_spent_minutes||0)/60,held:Number(wallet.data.held_minutes||0)/60,categories:cats,offers:off,
  bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
  ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
  reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
