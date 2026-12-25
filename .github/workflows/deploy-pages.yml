@@ -45,9 +45,9 @@ jobs:
           grep -Fq "availability-form" demo.js
           grep -Fq "booking_time_suggestions" supabase/functions/aqx-time-exchange-bridge/index.ts
           grep -Fq "save_availability" supabase/functions/aqx-time-exchange-bridge/index.ts
-          grep -Fq "get_booking_time_suggestions" supabase/migrations/20261225170000_aqx_time_availability_engine.sql
-          grep -Fq "propose_booking_schedule" supabase/migrations/20261225170000_aqx_time_availability_engine.sql
-          test -f supabase/migrations/20261225170100_aqx_shared_time_timezone_labels.sql
+          grep -Fq "get_booking_time_suggestions" supabase/migrations/20261225170215_aqx_time_availability_engine.sql
+          grep -Fq "propose_booking_schedule" supabase/migrations/20261225170215_aqx_time_availability_engine.sql
+          test -f supabase/migrations/20261225170230_aqx_shared_time_timezone_labels.sql
           grep -Fq "smartMatchSection" demo.js
           grep -Fq "smart_matches" supabase/functions/aqx-time-exchange-bridge/index.ts
           test -f supabase/migrations/20261225165354_aqx_smart_match_interests.sql
