@@ -9,7 +9,7 @@ const toLocal = v => { if(!v) return ""; const d=new Date(v); return new Date(d.
 const bookingStatus = b => b.status==="requested"?"طلب جديد":b.status==="accepted"?(b.scheduled_start?(b.schedule_confirmed_at?"موعد مؤكد":"موعد مقترح"):"مقبول · بانتظار تحديد الموعد"):b.status==="completed"?"مكتمل":b.status==="declined"?"مرفوض":b.status==="cancelled"?"ملغي":b.status==="in_progress"?"قيد التنفيذ":b.status==="disputed"?"قيد النزاع":"بانتظار التأكيد";
 const offerTitle = id => live.offers.find(x=>x.id===id)?.title || "خدمة";
 const demo = {
- profile:live.profile||{},trust:live.trust||{completed_exchanges:0,approved_reviews:0,average_rating:null,verified_skills:0},skills:live.skills||[],
+ profile:live.profile||{},trust:live.trust||{completed_exchanges:0,approved_reviews:0,average_rating:null,verified_skills:0},skills:live.skills||[],notifications:live.notifications||[],unreadNotifications:Number(live.unread_notifications||0),
  balance:live.balance, earned:live.earned, spent:live.spent, held:live.held||0,
  bookings:live.bookings.map(b=>({id:b.id,service:b.offer?.title||offerTitle(b.offer_id),person:(b.requester_id===currentUserId?b.provider_id:b.requester_id).slice(0,8),date:b.scheduled_start?new Date(b.scheduled_start).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}):"لم يحدد بعد",hours:b.duration_minutes/60,status:bookingStatus(b),kind:["requested","accepted","in_progress","awaiting_confirmation","disputed"].includes(b.status)?"قادمة":"سابقة",raw:b})),
  offers:live.offers.filter(x=>x.provider_id===currentUserId).map(x=>({id:x.id,name:x.title,category:x.category?.name||"—",duration:x.duration_minutes/60,availability:x.status==="active"?"متاح":"متوقف",description:x.description,raw:x})),
@@ -22,9 +22,9 @@ const demo = {
  filters:{category:"الكل",query:""}
 };
 function persistDemo(){}
-const nav=[["dashboard","⌂","نظرة عامة","dashboard.html"],["market","⌕","سوق الخدمات","marketplace.html"],["bookings","▦","حجوزاتي","bookings.html"],["inbox","↙","الطلبات الواردة","provider-requests.html"],["offers","◇","خدماتي المعروضة","offers.html"],["ledger","◷","رصيد الوقت والسجل","time-ledger.html"],["trust","☆","التقييمات والنزاعات","trust-center.html"],["membership","✧","العضوية والمزايا","membership.html"],["account","◎","ملفي الشخصي","account.html"]];
+const nav=[["dashboard","⌂","نظرة عامة","dashboard.html"],["market","⌕","سوق الخدمات","marketplace.html"],["bookings","▦","حجوزاتي","bookings.html"],["inbox","↙","الطلبات الواردة","provider-requests.html"],["offers","◇","خدماتي المعروضة","offers.html"],["ledger","◷","رصيد الوقت والسجل","time-ledger.html"],["trust","☆","التقييمات والنزاعات","trust-center.html"],["membership","✧","العضوية والمزايا","membership.html"],["account","◎","ملفي الشخصي","account.html"],["notifications","♧","الإشعارات","notifications.html"]];
 const page=document.body.dataset.page||"dashboard";
-const titles={dashboard:"لوحة المستخدم",market:"سوق الخدمات",bookings:"حجوزاتي",inbox:"الطلبات الواردة",offers:"خدماتي المعروضة",ledger:"رصيد الوقت والسجل",trust:"التقييمات والنزاعات",membership:"العضوية والمزايا",account:"ملفي الشخصي"};
+const titles={dashboard:"لوحة المستخدم",market:"سوق الخدمات",bookings:"حجوزاتي",inbox:"الطلبات الواردة",offers:"خدماتي المعروضة",ledger:"رصيد الوقت والسجل",trust:"التقييمات والنزاعات",membership:"العضوية والمزايا",account:"ملفي الشخصي",notifications:"مركز الإشعارات"};
 const fmt=n=>Number(n).toFixed(2);
 const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==='"'?"&quot;":"&#39;");
 function shell(content){
@@ -84,6 +84,19 @@ function membership(){
  const benefits=[["إحصائيات متقدمة","تحليل الأداء والطلب ومعدلات إكمال الخدمات."],["أدوات تنظيم وجدولة","تقويم موسّع وتنبيهات وتنظيم أوقات التوفر."],["إدارة الفرق والمؤسسات","إدارة أعضاء وأدوار ومساحات عمل جماعية."]];
  return head("عضوية عادلة وشفافة","العضوية والمزايا","كل الوظائف الأساسية مجانية عالميًا؛ المدفوع للمزايا الإضافية فقط.")+'<section class="membership-hero"><div><span class="eyebrow">العضوية الأساسية</span><h2>ابدأ وشارك واستفد مجانًا</h2><p>لا تحتاج إلى اشتراك لتصفح الخدمات أو نشرها أو طلبها أو الحجز أو اكتساب واستخدام رصيد الوقت أو التقييمات أو النزاعات.</p><span class="free-stamp">مجانية عالميًا · الوظائف الأساسية كاملة</span></div><div class="hero-mark">AQX<br><small>TIME</small></div></section><section class="panel"><div class="panel-heading"><div><span class="eyebrow">مزايا اختيارية</span><h2>مساحة التطوير المدفوع</h2></div><span class="state-pill">معاينة فعلية</span></div><div class="paid-grid">'+benefits.map((x,i)=>`<article class="paid-card"><div class="paid-icon">${["▥","◷","♧"][i]}</div><h3>${x[0]}</h3><p>${x[1]}</p><button class="secondary-action" data-preview="${i}">معاينة الميزة</button></article>`).join("")+'</div><div class="paid-preview" id="paid-preview">اختر ميزة لعرض نموذجها الفعلي.</div><div class="rule-note">لم تُعتمد بعد أسماء الباقات أو الأسعار أو دورات الفوترة؛ لذلك لا يوجد شراء أو تفعيل اشتراك هنا. لا تُحجب أي وظيفة أساسية خلف اشتراك مدفوع.</div></section>';
 }
+function notifications(){
+ const unread=demo.notifications.filter(x=>!x.read_at).length;
+ const rows=demo.notifications.map(x=>{
+  const isRead=!!x.read_at,href=x.notification_type==="message_received"&&x.payload?.booking_id?"./execution-room.html?booking="+encodeURIComponent(x.payload.booking_id):"./bookings.html";
+  const icon=x.notification_type==="message_received"?"✉":x.notification_type==="booking_completed"?"✓":x.notification_type==="booking_disputed"?"⚑":x.notification_type==="appointment_proposed"||x.notification_type==="appointment_confirmed"?"◷":"◈";
+  return '<article class="notification-item '+(isRead?"is-read":"is-unread")+'"><span class="notification-icon">'+icon+'</span><div class="notification-copy"><div class="notification-title"><b>'+esc(x.title||"إشعار من AQX")+'</b><small>'+esc(new Date(x.created_at).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}))+'</small></div><p>'+esc(x.body||"يوجد تحديث جديد في حسابك.")+'</p><div class="notification-actions"><a href="'+href+'">فتح التفاصيل ←</a>'+(isRead?'<span class="notification-read-label">تمت القراءة</span>':'<button class="text-action" type="button" data-notification-read="'+esc(x.id)+'">تحديد كمقروء</button>')+'</div></div></article>';
+ }).join("");
+ return head("ابقَ على اطلاع","مركز الإشعارات","كل تحديثات طلباتك ومواعيدك ورسائلك في مكان واحد.",'<button class="secondary-action" type="button" data-notifications-read-all '+(unread?"":"disabled")+'>تعليم الكل كمقروء</button>')+
+ stats([["إشعارات غير مقروءة",unread,"تحتاج إلى الاطلاع","●"],["كل الإشعارات",demo.notifications.length,"آخر 50 تحديثًا","♧"],["إشعارات مقروءة",demo.notifications.length-unread,"تمت مراجعتها","✓"]])+
+ '<section class="panel notification-panel"><div class="panel-heading"><div><span class="eyebrow">التحديثات الشخصية</span><h2>آخر نشاط على حسابك</h2></div><span class="panel-count">'+unread+' جديد</span></div>'+
+ (rows?'<div class="notification-list">'+rows+'</div>':'<div class="empty-state"><div class="empty-icon">♧</div><strong>لا توجد إشعارات حتى الآن</strong><p>ستظهر هنا تحديثات الطلبات والحجوزات والمواعيد والرسائل تلقائيًا.</p></div>')+
+ '</section>';
+}
 function account(){
  const p=demo.profile,t=demo.trust,done=Number(t.completed_exchanges||0),reviews=Number(t.approved_reviews||0),avg=t.average_rating;
  const badges=[];
@@ -121,7 +134,7 @@ function account(){
  '</section>'+
  '<section class="panel"><h2>حماية الحساب والهوية</h2><ul class="clean-list"><li>تسجيل الدخول والتحقق من الجلسة من بوابة AQX المركزية.</li><li>الاسم والبريد ووسائل الدخول الأساسية تُدار من حساب AQX المركزي.</li><li>ملف بورصة الوقت لا يغيّر كلمة المرور أو جلسات الهوية المركزية.</li></ul><a class="secondary-action" href="https://id.alqurmanix.com/login.html">إدارة حساب AQX المركزي</a></section>';
 }
-const renderers={dashboard,market,bookings,inbox:providerRequests,offers,ledger,trust,membership,account};
+const renderers={dashboard,market,bookings,inbox:providerRequests,offers,ledger,trust,membership,account,notifications};
 $("#app").innerHTML=shell((renderers[page]||dashboard)());
 function toast(msg){const el=$("#toast");if(!el)return;el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
 function renderMarket(){const grid=$("#service-grid");if(!grid)return;const content=market();const tmp=document.createElement("div");tmp.innerHTML=content;const fresh=tmp.querySelector("#service-grid");grid.replaceWith(fresh);const count=tmp.querySelector(".result-count");$(".result-count")?.replaceWith(count);}
@@ -150,6 +163,8 @@ document.addEventListener("submit",async e=>{
  if(f.id==="skill-form"){e.preventDefault();e.stopImmediatePropagation();const v=new FormData(f);try{const r=await api("create_member_skill",{skill_name:v.get("skill_name"),evidence_url:v.get("evidence_url")});if(r?.success){toast("أُضيفت المهارة إلى جوازك.");location.reload();}else toast(r?.error||"تعذر إضافة المهارة");}catch(x){toast(x.message);}return;}
 },true);
 document.addEventListener("click",async e=>{
+ const notificationRead=e.target.closest("[data-notification-read]");if(notificationRead){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("mark_notification_read",{notification_id:notificationRead.dataset.notificationRead});if(r?.success){toast("تم تحديث الإشعار.");location.reload();}else toast(r?.error||"تعذر تحديث الإشعار");}catch(x){toast(x.message);}return;}
+ const notificationReadAll=e.target.closest("[data-notifications-read-all]");if(notificationReadAll){e.preventDefault();e.stopImmediatePropagation();try{const r=await api("mark_all_notifications_read",{});if(r?.success){toast("تم تعليم الإشعارات كمقروءة.");location.reload();}else toast(r?.error||"تعذر تحديث الإشعارات");}catch(x){toast(x.message);}return;}
  const skillDelete=e.target.closest("[data-skill-delete]");if(skillDelete){e.preventDefault();e.stopImmediatePropagation();if(!confirm("حذف هذه المهارة من جوازك؟"))return;try{const r=await api("delete_member_skill",{skill_id:skillDelete.dataset.skillDelete});if(r?.success){toast("تم حذف المهارة.");location.reload();}else toast(r?.error||"تعذر حذف المهارة");}catch(x){toast(x.message);}return;}
  const menu=e.target.closest("[data-menu-toggle]");if(menu){const side=$("#member-sidebar"),open=side?.classList.toggle("is-open")||false;menu.setAttribute("aria-expanded",String(open));document.body.classList.toggle("menu-open",open);return;}
  if(e.target.closest("[data-menu-close]")){$("#member-sidebar")?.classList.remove("is-open");document.querySelector("[data-menu-toggle]")?.setAttribute("aria-expanded","false");document.body.classList.remove("menu-open");return;}
