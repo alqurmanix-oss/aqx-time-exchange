@@ -35,7 +35,7 @@ jobs:
           grep -q "execution-room.js" execution-room.html
           grep -q "id.alqurmanix.com/login.html" login.html
           grep -q "service=time-exchange" login.html
-          grep -q "id.alqurmanix.com/signup.html" index.html
+          grep -q 'href="login.html"' index.html
           test ! -f signup.html
           grep -q "x-aqx-service-session" auth-guard.js
           grep -Fq 'const $ = selector => document.querySelector(selector);' demo.js
