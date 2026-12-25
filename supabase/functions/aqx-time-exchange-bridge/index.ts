@@ -18,7 +18,7 @@ async function bootstrap(userId:string){
   s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
   s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
   s.from("service_offers").select("id,provider_user_id,category_id,title,description,duration_minutes,status,delivery_mode,country_code,city,created_at,category:service_categories(id,name)").in("status",["published","paused"]).order("created_at",{ascending:false}).limit(250),
-  s.from("bookings").select("id,offer_id,requester_user_id,provider_user_id,status,scheduled_start_at,agreed_minutes,requester_note,created_at,offer:service_offers(id,title,category_id)").or("requester_user_id.eq."+userId+",provider_user_id.eq."+userId).order("created_at",{ascending:false}).limit(250),
+  s.from("bookings").select("id,offer_id,requester_user_id,provider_user_id,status,scheduled_start_at,schedule_confirmed_at,timezone,agreed_minutes,requester_note,created_at,offer:service_offers(id,title,category_id)").or("requester_user_id.eq."+userId+",provider_user_id.eq."+userId).order("created_at",{ascending:false}).limit(250),
   s.from("ledger_entries").select("delta_minutes,entry_role,balance_bucket,created_at,transaction:ledger_transactions(description,transaction_type)").eq("user_id",userId).order("created_at",{ascending:false}).limit(250),
   s.from("reviews").select("id,reviewer_user_id,reviewee_user_id,rating,review_text,created_at,booking_id").eq("reviewee_user_id",userId).order("created_at",{ascending:false}).limit(100),
   s.from("disputes").select("id,booking_id,opened_by_user_id,against_user_id,reason_code,description,status,created_at").or("opened_by_user_id.eq."+userId+",against_user_id.eq."+userId).order("created_at",{ascending:false}).limit(100)
@@ -28,7 +28,7 @@ async function bootstrap(userId:string){
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
  return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data.available_minutes||0)/60,earned:Number(wallet.data.lifetime_earned_minutes||0)/60,spent:Number(wallet.data.lifetime_spent_minutes||0)/60,held:Number(wallet.data.held_minutes||0)/60,categories:cats,offers:off,
- bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
+ bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,schedule_confirmed_at:b.schedule_confirmed_at,timezone:b.timezone,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
  ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
  reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
  disputes:(disputes.data||[]).map((d:any)=>({id:d.id,booking_id:d.booking_id,reason:d.description||d.reason_code,status:d.status,created_at:d.created_at}))};
@@ -60,9 +60,8 @@ async function dispatch(userId:string,action:string,payload:any){
  const s=db();
  if(action==="bootstrap")return await bootstrap(userId);
  if(action==="request_booking"){
-  const {data:o,error:oe}=await s.from("service_offers").select("id,duration_minutes,timezone,min_notice_minutes").eq("id",String(payload.offer_id||"")).eq("status","published").single();if(oe)throw oe;
-  const start=new Date(Date.now()+Math.max(1440,(o.min_notice_minutes||0)+60)*60000).toISOString();
-  const {data,error}=await s.rpc("request_booking",{p_offer_id:o.id,p_requester_user_id:userId,p_scheduled_start_at:start,p_timezone:o.timezone||"UTC",p_note:String(payload.notes||"").slice(0,4000),p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};
+  const offerId=String(payload.offer_id||""),timezone=String(payload.timezone||"UTC");
+  const {data,error}=await s.rpc("request_booking",{p_offer_id:offerId,p_requester_user_id:userId,p_scheduled_start_at:null,p_timezone:timezone,p_note:String(payload.notes||"").slice(0,4000),p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};
  }
  if(action==="create_offer"){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
@@ -86,9 +85,15 @@ async function dispatch(userId:string,action:string,payload:any){
   throw new Error("إجراء الحجز غير معروف.");
  }
  if(action==="schedule_booking"){
-  const id=String(payload.booking_id||"");const {data:b,error}=await s.from("bookings").select("id,provider_user_id,status,agreed_minutes").eq("id",id).single();if(error)throw error;if(b.provider_user_id!==userId||b.status!=="accepted")throw new Error("لا تملك صلاحية تحديد موعد هذا الحجز.");
-  const start=new Date(payload.scheduled_start);if(!Number.isFinite(start.getTime())||start.getTime()<Date.now())throw new Error("اختر موعدًا مستقبليًا.");const end=new Date(start.getTime()+b.agreed_minutes*60000).toISOString();
-  const {error:ue}=await s.from("bookings").update({scheduled_start_at:start.toISOString(),scheduled_end_at:end,updated_at:new Date().toISOString()}).eq("id",id).eq("provider_user_id",userId);if(ue)throw ue;return {success:true};
+  const id=String(payload.booking_id||""),start=new Date(payload.scheduled_start),timezone=String(payload.timezone||"UTC");
+  if(!Number.isFinite(start.getTime())||start.getTime()<=Date.now())throw new Error("اختر موعدًا مستقبليًا.");
+  const {data,error}=await s.rpc("propose_booking_schedule",{p_booking_id:id,p_actor_user_id:userId,p_scheduled_start_at:start.toISOString(),p_timezone:timezone});
+  if(error)throw error;return {success:true,...(data||{})};
+ }
+ if(action==="confirm_schedule"){
+  const id=String(payload.booking_id||"");
+  const {data,error}=await s.rpc("confirm_booking_schedule",{p_booking_id:id,p_actor_user_id:userId});
+  if(error)throw error;return {success:true,...(data||{})};
  }
  if(action==="open_dispute"){const {data,error}=await s.rpc("open_dispute",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_reason_code:"member_report",p_description:String(payload.reason||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
  if(action==="create_review"){const {data,error}=await s.rpc("submit_booking_review",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_rating:Number(payload.rating),p_review_text:String(payload.comment||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
