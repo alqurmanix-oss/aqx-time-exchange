@@ -13,17 +13,18 @@ async function bootstrap(userId:string){
  const s=db();
  const {error:pe}=await s.from("member_profiles").upsert({user_id:userId,display_name:"عضو AQX",timezone:"UTC",locale:"ar"},{onConflict:"user_id",ignoreDuplicates:true});if(pe)throw pe;
  const {error:we}=await s.from("time_wallets").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});if(we)throw we;
- const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes]=await Promise.all([
-  s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,city,locale,timezone,account_status").eq("user_id",userId).single(),
+ const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills]=await Promise.all([
+  s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,region,city,locale,timezone,account_status,created_at").eq("user_id",userId).single(),
   s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
   s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
   s.from("service_offers").select("id,provider_user_id,category_id,title,description,duration_minutes,status,delivery_mode,country_code,city,created_at,category:service_categories(id,name)").in("status",["published","paused"]).order("created_at",{ascending:false}).limit(250),
   s.from("bookings").select("id,offer_id,requester_user_id,provider_user_id,status,scheduled_start_at,schedule_confirmed_at,timezone,agreed_minutes,requester_note,created_at,offer:service_offers(id,title,category_id)").or("requester_user_id.eq."+userId+",provider_user_id.eq."+userId).order("created_at",{ascending:false}).limit(250),
   s.from("ledger_entries").select("delta_minutes,entry_role,balance_bucket,created_at,transaction:ledger_transactions(description,transaction_type)").eq("user_id",userId).order("created_at",{ascending:false}).limit(250),
-  s.from("reviews").select("id,reviewer_user_id,reviewee_user_id,rating,review_text,created_at,booking_id").eq("reviewee_user_id",userId).order("created_at",{ascending:false}).limit(100),
-  s.from("disputes").select("id,booking_id,opened_by_user_id,against_user_id,reason_code,description,status,created_at").or("opened_by_user_id.eq."+userId+",against_user_id.eq."+userId).order("created_at",{ascending:false}).limit(100)
+   s.from("reviews").select("id,reviewer_user_id,reviewee_user_id,rating,review_text,created_at,booking_id").eq("reviewee_user_id",userId).eq("moderation_status","approved").order("created_at",{ascending:false}).limit(100),
+  s.from("disputes").select("id,booking_id,opened_by_user_id,against_user_id,reason_code,description,status,created_at").or("opened_by_user_id.eq."+userId+",against_user_id.eq."+userId).order("created_at",{ascending:false}).limit(100),
+  s.from("member_skills").select("id,skill_name,evidence_url,verification_status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(40)
  ]);
- for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes])if(x.error)throw x.error;
+ for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills])if(x.error)throw x.error;
  const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
@@ -31,6 +32,8 @@ async function bootstrap(userId:string){
  bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,schedule_confirmed_at:b.schedule_confirmed_at,timezone:b.timezone,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
  ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
  reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
+ skills:(skills.data||[]).map((v:any)=>({id:v.id,skill_name:v.skill_name,evidence_url:v.evidence_url,verification_status:v.verification_status,created_at:v.created_at})),
+ trust:{completed_exchanges:(bookings.data||[]).filter((b:any)=>b.status==="completed").length,approved_reviews:(reviews.data||[]).length,average_rating:(reviews.data||[]).length?Number(((reviews.data||[]).reduce((sum:number,v:any)=>sum+Number(v.rating||0),0)/(reviews.data||[]).length).toFixed(2)):null,verified_skills:(skills.data||[]).filter((v:any)=>v.verification_status==="verified").length},
  disputes:(disputes.data||[]).map((d:any)=>({id:d.id,booking_id:d.booking_id,reason:d.description||d.reason_code,status:d.status,created_at:d.created_at}))};
 }
 async function roomContext(userId:string,bookingId:string){
@@ -62,6 +65,29 @@ async function dispatch(userId:string,action:string,payload:any){
  if(action==="request_booking"){
   const offerId=String(payload.offer_id||""),timezone=String(payload.timezone||"UTC");
   const {data,error}=await s.rpc("request_booking",{p_offer_id:offerId,p_requester_user_id:userId,p_scheduled_start_at:null,p_timezone:timezone,p_note:String(payload.notes||"").slice(0,4000),p_idempotency_key:key()});if(error)throw error;return {success:true,...(data||{})};
+ }
+ if(action==="update_profile"){
+  const displayName=String(payload.display_name||"").trim(),bio=String(payload.bio||"").trim(),country=String(payload.country_code||"").trim().toUpperCase(),region=String(payload.region||"").trim(),city=String(payload.city||"").trim(),timezone=String(payload.timezone||"UTC").trim(),locale=String(payload.locale||"ar").trim(),avatar=String(payload.avatar_url||"").trim();
+  if(displayName.length<2||displayName.length>70)throw new Error("اكتب اسم عرض من حرفين إلى 70 حرفًا.");
+  if(bio.length>500||region.length>80||city.length>80)throw new Error("تجاوز أحد الحقول الحد المسموح.");
+  if(country&&!/^[A-Z]{2}$/.test(country))throw new Error("اكتب رمز الدولة بحرفين مثل EG.");
+  if(!["ar","en"].includes(locale))throw new Error("لغة الملف غير مدعومة.");
+  try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("اكتب منطقة زمنية صحيحة مثل Africa/Cairo.");}
+  let avatarUrl=null;if(avatar){try{const u=new URL(avatar);if(u.protocol!=="https:")throw new Error();avatarUrl=u.toString();}catch{throw new Error("رابط الصورة يجب أن يبدأ بـ https://");}}
+  const {data,error}=await s.from("member_profiles").update({display_name:displayName,bio:bio||null,country_code:country||null,region:region||null,city:city||null,timezone,locale,avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq("user_id",userId).select("user_id,display_name,avatar_url,bio,country_code,region,city,timezone,locale").single();
+  if(error)throw error;return {success:true,profile:data};
+ }
+ if(action==="create_member_skill"){
+  const skillName=String(payload.skill_name||"").trim(),evidence=String(payload.evidence_url||"").trim();
+  if(skillName.length<2||skillName.length>60)throw new Error("اسم المهارة يجب أن يكون بين حرفين و60 حرفًا.");
+  let evidenceUrl=null;if(evidence){try{const u=new URL(evidence);if(u.protocol!=="https:")throw new Error();evidenceUrl=u.toString();}catch{throw new Error("رابط الإثبات يجب أن يبدأ بـ https://");}}
+  const {data,error}=await s.from("member_skills").insert({user_id:userId,skill_name:skillName,evidence_url:evidenceUrl,verification_status:evidenceUrl?"evidence_submitted":"self_declared"}).select("id,skill_name,evidence_url,verification_status,created_at").single();
+  if(error){if(error.code==="23505")throw new Error("هذه المهارة موجودة بالفعل في جوازك.");throw error;}return {success:true,skill:data};
+ }
+ if(action==="delete_member_skill"){
+  const id=String(payload.skill_id||"");if(!id)throw new Error("المهارة غير محددة.");
+  const {data,error}=await s.from("member_skills").delete().eq("id",id).eq("user_id",userId).select("id").maybeSingle();
+  if(error)throw error;if(!data)throw new Error("المهارة غير موجودة أو لا تملك صلاحية حذفها.");return {success:true};
  }
  if(action==="create_offer"){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
