@@ -1,0 +1,14 @@
+html[dir="ltr"] body{direction:ltr;text-align:left}
+html[dir="ltr"] #prog{transform-origin:left}
+html[dir="ltr"] .menu{direction:ltr}
+html[dir="ltr"] .hero,html[dir="ltr"] section,html[dir="ltr"] footer{direction:ltr}
+html[dir="ltr"] h1 .en{text-align:left}
+html[dir="ltr"] .menu{right:auto;left:12px}
+html[dir="ltr"] #go{left:auto;right:20px}
+html[dir="ltr"] .num{left:auto;right:14px}
+html[dir="ltr"] .mq span{direction:ltr}
+html[dir="ltr"] .mq span::after{margin-left:0;margin-right:-40px;left:auto;right:-12px}
+html[dir="ltr"] summary{text-align:left}
+html[dir="ltr"] .ft,html[dir="ltr"] .cta,html[dir="ltr"] .acts{direction:ltr}
+html[dir="ltr"] .menu a{direction:ltr}
+@media(max-width:1240px){html[dir="ltr"] .menu{right:12px;left:12px}}
