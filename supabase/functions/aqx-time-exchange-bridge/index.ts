@@ -146,6 +146,72 @@ async function dispatch(userId:string,action:string,payload:any){
  }
  if(action==="open_dispute"){const {data,error}=await s.rpc("open_dispute",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_reason_code:"member_report",p_description:String(payload.reason||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
  if(action==="create_review"){const {data,error}=await s.rpc("submit_booking_review",{p_booking_id:String(payload.booking_id||""),p_actor_user_id:userId,p_rating:Number(payload.rating),p_review_text:String(payload.comment||"").slice(0,5000)});if(error)throw error;return {success:true,...(data||{})};}
+
+ if(action==="save_match_interest"){
+  const skillName=String(payload.skill_name||"").trim().replace(/\s+/g," ");
+  if(skillName.length<2||skillName.length>80)throw new Error("اكتب مهارة من حرفين إلى 80 حرفًا.");
+  const {count,error:countError}=await s.from("member_skill_interests").select("id",{count:"exact",head:true}).eq("user_id",userId);
+  if(countError)throw countError;
+  if((count||0)>=12)throw new Error("يمكنك حفظ 12 مهارة تبحث عنها كحد أقصى.");
+  const {data,error}=await s.from("member_skill_interests").insert({user_id:userId,skill_name:skillName}).select("id,skill_name,created_at").single();
+  if(error){if(error.code==="23505")throw new Error("هذه المهارة محفوظة بالفعل.");throw error;}
+  return {success:true,interest:data};
+ }
+ if(action==="delete_match_interest"){
+  const id=String(payload.interest_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw new Error("المهارة غير محددة.");
+  const {data,error}=await s.from("member_skill_interests").delete().eq("id",id).eq("user_id",userId).select("id").maybeSingle();
+  if(error)throw error;if(!data)throw new Error("المهارة غير موجودة.");
+  return {success:true};
+ }
+ if(action==="smart_matches"){
+  const {data:profile,error:profileError}=await s.from("member_profiles").select("locale,country_code,city,account_status").eq("user_id",userId).single();
+  if(profileError)throw profileError;
+  if(profile.account_status!=="active")throw new Error("حالة الحساب الحالية لا تسمح بعرض المطابقات.");
+  const {data:interests,error:interestError}=await s.from("member_skill_interests").select("id,skill_name,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(12);
+  if(interestError)throw interestError;
+  if(!interests?.length)return {success:true,interests:[],matches:[],message:"أضف المهارات التي تبحث عنها لبدء المطابقة."};
+  const searches=await Promise.all(interests.map(async(i:any)=>{
+   const {data,error}=await s.rpc("search_service_offers_global",{p_query:i.skill_name,p_locale:profile.locale||"ar",p_country_code:null,p_city:null,p_delivery_mode:null,p_limit:20,p_offset:0});
+   if(error)throw error;
+   return (data||[]).map((o:any)=>({...o,matched_skill:i.skill_name}));
+  }));
+  const unique=new Map<string,any>();
+  for(const rows of searches)for(const o of rows)if(o.offer_id&&o.provider_user_id!==userId){
+   const old=unique.get(o.offer_id);
+   if(!old||Number(o.relevance||0)>Number(old.relevance||0))unique.set(o.offer_id,o);
+  }
+  const candidateRows=[...unique.values()].slice(0,100);
+  if(!candidateRows.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
+  const candidateIds=[...new Set(candidateRows.map((o:any)=>o.offer_id))];
+  const {data:serviceRows,error:serviceError}=await s.from("service_offers").select("id").in("id",candidateIds).eq("offer_type","service").eq("status","published");
+  if(serviceError)throw serviceError;
+  const serviceIds=new Set((serviceRows||[]).map((o:any)=>o.id));
+  const candidates=candidateRows.filter((o:any)=>serviceIds.has(o.offer_id));
+  const providerIds=[...new Set(candidates.map((o:any)=>o.provider_user_id))];
+  if(!providerIds.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
+  const [profiles,reviews]=await Promise.all([
+   s.from("member_profiles").select("user_id,display_name,avatar_url,country_code,city,account_status,completed_exchanges").in("user_id",providerIds),
+   s.from("reviews").select("reviewee_user_id,rating").in("reviewee_user_id",providerIds).eq("moderation_status","approved")
+  ]);
+  if(profiles.error)throw profiles.error;if(reviews.error)throw reviews.error;
+  const profileMap=new Map((profiles.data||[]).filter((p:any)=>p.account_status==="active").map((p:any)=>[p.user_id,p]));
+  const ratingMap=new Map<string,{sum:number,count:number}>();
+  for(const r of reviews.data||[]){const v=ratingMap.get(r.reviewee_user_id)||{sum:0,count:0};v.sum+=Number(r.rating||0);v.count++;ratingMap.set(r.reviewee_user_id,v);}
+  const matches=candidates.filter((o:any)=>profileMap.has(o.provider_user_id)).map((o:any)=>{
+   const p:any=profileMap.get(o.provider_user_id),rv=ratingMap.get(o.provider_user_id)||{sum:0,count:0};
+   const sameCity=!!profile.city&&!!p.city&&profile.city.trim().toLowerCase()===p.city.trim().toLowerCase();
+   const sameCountry=!!profile.country_code&&!!p.country_code&&profile.country_code===p.country_code;
+   const rating=rv.count?Number((rv.sum/rv.count).toFixed(2)):null;
+   const reasons=[ "تطابق مع: "+o.matched_skill ];
+   if(sameCity)reasons.push("في مدينتك");else if(sameCountry)reasons.push("في دولتك");
+   if(o.delivery_mode==="remote")reasons.push("متاحة عن بُعد");
+   if(rating!==null)reasons.push("تقييمات معتمدة");
+   const score=Math.min(99,Math.round(Math.min(1,Math.max(0,Number(o.relevance||0)))*35+(sameCity?20:sameCountry?10:0)+(o.delivery_mode==="remote"?18:0)+(rating===null?0:rating*4)+Math.min(10,Number(p.completed_exchanges||0))));
+   return {offer_id:o.offer_id,title:o.title,description:o.description,category_id:o.category_id,duration_minutes:o.duration_minutes,delivery_mode:o.delivery_mode,country_code:o.country_code,city:o.city,provider_name:p.display_name||"عضو AQX",provider_avatar_url:p.avatar_url||null,provider_city:p.city||o.city||null,provider_country_code:p.country_code||o.country_code||null,average_rating:rating,approved_review_count:rv.count,completed_exchanges:Number(p.completed_exchanges||0),match_score:score,matched_skill:o.matched_skill,match_reasons:reasons};
+  }).sort((a:any,b:any)=>b.match_score-a.match_score||a.title.localeCompare(b.title)).slice(0,20);
+  return {success:true,interests,matches,message:matches.length?"تم العثور على فرص حقيقية تناسب اهتماماتك.":"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
+ }
  if(action==="search_offers"){
   const query=String(payload.query||"").trim().slice(0,160),locale=String(payload.locale||"ar");
   const country=String(payload.country_code||"").trim().toUpperCase(),city=String(payload.city||"").trim();
