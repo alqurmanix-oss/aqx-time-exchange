@@ -13,7 +13,7 @@ async function bootstrap(userId:string){
  const s=db();
  const {error:pe}=await s.from("member_profiles").upsert({user_id:userId,display_name:"عضو AQX",timezone:"UTC",locale:"ar"},{onConflict:"user_id",ignoreDuplicates:true});if(pe)throw pe;
  const {error:we}=await s.from("time_wallets").upsert({user_id:userId},{onConflict:"user_id",ignoreDuplicates:true});if(we)throw we;
- const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills,notificationsRows,unreadCount]=await Promise.all([
+ const [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills,availability,notificationsRows,unreadCount]=await Promise.all([
   s.from("member_profiles").select("user_id,display_name,avatar_url,bio,country_code,region,city,locale,timezone,account_status,created_at").eq("user_id",userId).single(),
   s.from("time_wallets").select("available_minutes,held_minutes,lifetime_earned_minutes,lifetime_spent_minutes").eq("user_id",userId).single(),
   s.from("service_categories").select("id,slug,name,description").eq("is_active",true).order("sort_order"),
