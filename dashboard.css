@@ -88,3 +88,7 @@
 .market-error{color:#9b3440}
 @media(max-width:720px){.market-search-main{grid-template-columns:1fr 1fr}.market-keyword{grid-column:1/-1}.market-search-filters{grid-template-columns:1fr 1fr}.market-reset{width:100%}}
 @media(max-width:420px){.market-search-main,.market-search-filters{grid-template-columns:1fr}.market-keyword{grid-column:auto}.market-results-head{align-items:flex-start;flex-direction:column}}
+
+/* AQX location-aware service publishing */
+.field-hint{display:block;margin-top:6px;color:var(--muted);font-size:10px;line-height:1.7}
+#offer-form label>input:focus,#offer-form label>select:focus,#offer-form label>textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(93,75,180,.1);outline:none}

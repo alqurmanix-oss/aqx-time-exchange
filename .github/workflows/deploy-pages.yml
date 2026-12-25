@@ -27,10 +27,15 @@ jobs:
           node --input-type=module --check < execution-room.js
       - name: Validate launch routes and authentication boundaries
         run: |
-          for page in dashboard bookings provider-requests offers time-ledger trust-center membership account notifications; do
+          for page in dashboard bookings provider-requests time-ledger trust-center membership account notifications; do
             test -f "${page}.html"
             grep -q "demo.js?v=20261225-member-passport" "${page}.html"
           done
+          test -f offers.html
+          grep -q "demo.js?v=20261225-location-offers" offers.html
+          grep -q "name=\"delivery_mode\"" demo.js
+          grep -q "name=\"timezone\"" demo.js
+          grep -q "country_code:country||null" supabase/functions/aqx-time-exchange-bridge/index.ts
           test -f marketplace.html
           grep -q "demo.js?v=20261225-global-discovery" marketplace.html
           grep -Fq "search_offers" demo.js
