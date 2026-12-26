@@ -214,23 +214,27 @@ async function dispatch(userId:string,action:string,payload:any){
   const candidates=candidateRows.filter((o:any)=>serviceIds.has(o.offer_id));
   const providerIds=[...new Set(candidates.map((o:any)=>o.provider_user_id))];
   if(!providerIds.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
-  const [profiles,reviews,blockedByMe,blockedMe,requesterAvailability,providerAvailability]=await Promise.all([
-   s.from("member_profiles").select("user_id,display_name,avatar_url,country_code,city,timezone,account_status,completed_exchanges").in("user_id",providerIds),
+  const [profiles,reviews,blockedByMe,blockedMe,requesterAvailability,providerAvailability,providerSkills]=await Promise.all([
+   s.from("member_profiles").select("user_id,display_name,avatar_url,country_code,city,timezone,account_status,completed_exchanges,trust_score").in("user_id",providerIds),
    s.from("reviews").select("reviewee_user_id,rating").in("reviewee_user_id",providerIds).eq("moderation_status","approved"),
    s.from("member_blocks").select("blocked_user_id").eq("blocker_user_id",userId).in("blocked_user_id",providerIds),
    s.from("member_blocks").select("blocker_user_id").eq("blocked_user_id",userId).in("blocker_user_id",providerIds),
    s.from("member_availability_windows").select("id",{count:"exact",head:true}).eq("user_id",userId).eq("is_active",true),
-   s.from("member_availability_windows").select("user_id").in("user_id",providerIds).eq("is_active",true)
+   s.from("member_availability_windows").select("user_id").in("user_id",providerIds).eq("is_active",true),
+   s.from("member_skills").select("user_id,skill_name,verification_status").in("user_id",providerIds)
   ]);
   if(profiles.error)throw profiles.error;if(reviews.error)throw reviews.error;
   if(blockedByMe.error)throw blockedByMe.error;if(blockedMe.error)throw blockedMe.error;
-  if(requesterAvailability.error)throw requesterAvailability.error;if(providerAvailability.error)throw providerAvailability.error;
+  if(requesterAvailability.error)throw requesterAvailability.error;if(providerAvailability.error)throw providerAvailability.error;if(providerSkills.error)throw providerSkills.error;
   const blockedIds=new Set<string>([...(blockedByMe.data||[]).map((x:any)=>x.blocked_user_id),...(blockedMe.data||[]).map((x:any)=>x.blocker_user_id)]);
   const providerAvailabilityIds=new Set<string>((providerAvailability.data||[]).map((x:any)=>x.user_id));
   const requesterHasAvailability=(requesterAvailability.count||0)>0;
   const profileMap=new Map((profiles.data||[]).filter((p:any)=>p.account_status==="active"&&!blockedIds.has(p.user_id)).map((p:any)=>[p.user_id,p]));
   const ratingMap=new Map<string,{sum:number,count:number}>();
   for(const r of reviews.data||[]){const v=ratingMap.get(r.reviewee_user_id)||{sum:0,count:0};v.sum+=Number(r.rating||0);v.count++;ratingMap.set(r.reviewee_user_id,v);}
+  const normalizeSkill=(v:string)=>String(v||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase();
+  const skillsByProvider=new Map<string,any[]>();
+  for(const skill of providerSkills.data||[]){const rows=skillsByProvider.get(skill.user_id)||[];rows.push(skill);skillsByProvider.set(skill.user_id,rows);}
   const matches=candidates.filter((o:any)=>profileMap.has(o.provider_user_id)).map((o:any)=>{
    const p:any=profileMap.get(o.provider_user_id),rv=ratingMap.get(o.provider_user_id)||{sum:0,count:0};
    const sameCity=!!profile.city&&!!p.city&&profile.city.trim().toLowerCase()===p.city.trim().toLowerCase();
@@ -239,13 +243,19 @@ async function dispatch(userId:string,action:string,payload:any){
    const rating=rv.count?Number((rv.sum/rv.count).toFixed(2)):null;
    const providerHasAvailability=providerAvailabilityIds.has(o.provider_user_id);
    const availabilityReady=requesterHasAvailability&&providerHasAvailability;
+   const requestedSkill=normalizeSkill(o.matched_skill);
+   const matchingSkills=(skillsByProvider.get(o.provider_user_id)||[]).filter((v:any)=>{const declared=normalizeSkill(v.skill_name);return declared===requestedSkill||(declared.length>=4&&requestedSkill.length>=4&&(declared.includes(requestedSkill)||requestedSkill.includes(declared)));});
+   const skillBonus=matchingSkills.some((v:any)=>v.verification_status==="verified")?10:matchingSkills.some((v:any)=>v.verification_status==="evidence_submitted")?5:matchingSkills.length?2:0;
+   const trustScore=Math.min(100,Math.max(0,Number(p.trust_score||0)));
    const reasons=[ "تطابق مع: "+o.matched_skill ];
    if(sameCity)reasons.push("في مدينتك");else if(sameCountry)reasons.push("في دولتك");
    if(o.delivery_mode==="remote")reasons.push("متاحة عن بُعد");
    if(sameTimezone)reasons.push("منطقتك الزمنية نفسها");
    if(availabilityReady)reasons.push("أوقات التواجد مسجلة لدى الطرفين");
+   if(skillBonus>=10)reasons.push("مهارة موثقة في جواز مقدم الخدمة");else if(skillBonus>0)reasons.push("المهارة مسجلة في جواز مقدم الخدمة");
+   if(trustScore>=80)reasons.push("مؤشر موثوقية مرتفع");
    if(rating!==null)reasons.push("تقييمات معتمدة");
-   const score=Math.min(99,Math.round(Math.min(1,Math.max(0,Number(o.relevance||0)))*35+(sameCity?20:sameCountry?10:0)+(o.delivery_mode==="remote"?18:0)+(sameTimezone?5:0)+(rating===null?0:rating*4)+Math.min(10,Number(p.completed_exchanges||0))));
+   const score=Math.min(99,Math.round(Math.min(1,Math.max(0,Number(o.relevance||0)))*30+(sameCity?15:sameCountry?8:0)+(o.delivery_mode==="remote"?12:0)+(sameTimezone?5:0)+(rating===null?0:(rating/5)*12)+(trustScore/100)*8+Math.min(5,Number(p.completed_exchanges||0))+skillBonus+(availabilityReady?3:0)));
    return {offer_id:o.offer_id,title:o.title,description:o.description,category_id:o.category_id,duration_minutes:o.duration_minutes,delivery_mode:o.delivery_mode,country_code:o.country_code,city:o.city,provider_name:p.display_name||"عضو AQX",provider_avatar_url:p.avatar_url||null,provider_city:p.city||o.city||null,provider_country_code:p.country_code||o.country_code||null,average_rating:rating,approved_review_count:rv.count,completed_exchanges:Number(p.completed_exchanges||0),match_score:score,matched_skill:o.matched_skill,availability_ready:availabilityReady,match_reasons:reasons};
   }).sort((a:any,b:any)=>b.match_score-a.match_score||a.title.localeCompare(b.title)).slice(0,20);
   return {success:true,interests,matches,message:matches.length?"تم العثور على فرص حقيقية تناسب اهتماماتك.":"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};

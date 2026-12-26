@@ -41,3 +41,6 @@ jobs:
           grep -Fq 'member_blocks' supabase/functions/aqx-time-exchange-bridge/index.ts
           grep -Fq 'sameTimezone' supabase/functions/aqx-time-exchange-bridge/index.ts
           grep -Fq 'availability_ready' supabase/functions/aqx-time-exchange-bridge/index.ts
+          grep -Fq 'providerSkills' supabase/functions/aqx-time-exchange-bridge/index.ts
+          grep -Fq 'trust_score' supabase/functions/aqx-time-exchange-bridge/index.ts
+          grep -Fq 'مهارة موثقة في جواز مقدم الخدمة' supabase/functions/aqx-time-exchange-bridge/index.ts
