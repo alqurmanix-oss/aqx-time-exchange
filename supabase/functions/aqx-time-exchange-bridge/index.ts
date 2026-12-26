@@ -28,6 +28,7 @@ async function bootstrap(userId:string){
   s.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",userId).is("read_at",null)
  ]);
  for(const x of [profile,wallet,categories,offers,bookings,ledger,reviews,disputes,skills,availability,notificationsRows,unreadCount])if(x.error)throw x.error;
+ if(!wallet.data)throw new Error("Member wallet is not initialized.");
  const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
