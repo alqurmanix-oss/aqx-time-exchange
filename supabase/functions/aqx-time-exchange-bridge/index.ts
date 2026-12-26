@@ -113,7 +113,7 @@ async function dispatch(userId:string,action:string,payload:any){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
   const deliveryMode=["remote","in_person","hybrid"].includes(payload.delivery_mode)?payload.delivery_mode:"remote";
   const country=String(payload.country_code||"").trim().toUpperCase(),city=String(payload.city||"").trim(),timezone=String(payload.timezone||"UTC").trim();
-  const skills=Array.isArray(payload.skills)?[...new Set(payload.skills.map((x:any)=>String(x||"").trim().replace(/\s+/g," ")).filter((x:string)=>x.length>=2&&x.length<=60))].slice(0,10):[];
+  const rawSkills:unknown[]=Array.isArray(payload.skills)?payload.skills:[];\n  const skills:string[]=[...new Set<string>(rawSkills.map((x:unknown)=>String(x||"").trim().replace(/\s+/g," ")).filter((x:string)=>x.length>=2&&x.length<=60))].slice(0,10);
   if(!title||!description||!categoryId)throw new Error("أكمل عنوان الخدمة ووصفها وتصنيفها.");
   if(!skills.length)throw new Error("أضف مهارة واحدة على الأقل مرتبطة بالخدمة.");
   if(country&&!/^[A-Z]{2}$/.test(country))throw new Error("رمز الدولة يجب أن يتكون من حرفين مثل EG.");
@@ -121,7 +121,7 @@ async function dispatch(userId:string,action:string,payload:any){
   if(deliveryMode==="in_person"&&(!country||!city))throw new Error("الخدمة الحضورية تتطلب تحديد الدولة والمدينة.");
   try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("المنطقة الزمنية غير صحيحة. استخدم اسمًا مثل Africa/Cairo.");}
   const {data:o,error}=await s.from("service_offers").insert({provider_user_id:userId,category_id:categoryId,title:title.slice(0,180),description:description.slice(0,10000),duration_minutes:duration,delivery_mode:deliveryMode,timezone,country_code:country||null,city:city||null,status:"draft"}).select("id").single();if(error)throw error;
-  const {error:skillError}=await s.from("offer_skills").insert(skills.map((skill_name:string)=>({offer_id:o.id,skill_name})));
+  const {error:skillError}=await s.from("offer_skills").insert(skills.map(skill_name=>({offer_id:o.id,skill_name})));
   if(skillError){await s.from("service_offers").delete().eq("id",o.id).eq("provider_user_id",userId).eq("status","draft");throw skillError;}
   const {data:published,error:pe}=await s.rpc("publish_offer",{p_offer_id:o.id,p_actor_user_id:userId});if(pe){await s.from("service_offers").delete().eq("id",o.id).eq("provider_user_id",userId).eq("status","draft");throw pe;}return {success:true,offer_id:o.id,result:published};
  }
