@@ -36,3 +36,8 @@ jobs:
           grep -Fq "booking_time_suggestions" supabase/functions/aqx-time-exchange-bridge/index.ts
           test -f supabase/migrations/20261225170215_aqx_time_availability_engine.sql
           test -f supabase/migrations/20261225170230_aqx_shared_time_timezone_labels.sql
+      - name: Validate smart matching safeguards
+        run: |
+          grep -Fq 'member_blocks' supabase/functions/aqx-time-exchange-bridge/index.ts
+          grep -Fq 'sameTimezone' supabase/functions/aqx-time-exchange-bridge/index.ts
+          grep -Fq 'availability_ready' supabase/functions/aqx-time-exchange-bridge/index.ts
