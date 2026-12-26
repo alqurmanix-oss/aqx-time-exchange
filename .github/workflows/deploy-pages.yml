@@ -36,7 +36,7 @@ jobs:
           test -f account.html
           grep -q "demo.js?v=20261225-time-availability" account.html
           test -f offers.html
-          grep -q "demo.js?v=20261225-location-offers" offers.html
+          grep -q "demo.js?v=20261226-offer-skills" offers.html
           grep -q "name=\"delivery_mode\"" demo.js
           grep -q "name=\"timezone\"" demo.js
           grep -q "country_code:country||null" supabase/functions/aqx-time-exchange-bridge/index.ts
