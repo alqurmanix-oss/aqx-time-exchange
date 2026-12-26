@@ -214,7 +214,7 @@ async function dispatch(userId:string,action:string,payload:any){
   const candidates=candidateRows.filter((o:any)=>serviceIds.has(o.offer_id));
   const providerIds=[...new Set(candidates.map((o:any)=>o.provider_user_id))];
   if(!providerIds.length)return {success:true,interests,matches:[],message:"لا توجد عروض منشورة تطابق اهتماماتك حاليًا."};
-  const [profiles,reviews,blockedByMe,blockedMe,requesterAvailability,providerAvailability]=await Promise.all([
+  const [profiles,reviews,blockedByMe,blockedMe,requesterAvailability,providerAvailability,providerSkills]=await Promise.all([
    s.from("member_profiles").select("user_id,display_name,avatar_url,country_code,city,timezone,account_status,completed_exchanges,trust_score").in("user_id",providerIds),
    s.from("reviews").select("reviewee_user_id,rating").in("reviewee_user_id",providerIds).eq("moderation_status","approved"),
    s.from("member_blocks").select("blocked_user_id").eq("blocker_user_id",userId).in("blocked_user_id",providerIds),
@@ -232,7 +232,7 @@ async function dispatch(userId:string,action:string,payload:any){
   const profileMap=new Map((profiles.data||[]).filter((p:any)=>p.account_status==="active"&&!blockedIds.has(p.user_id)).map((p:any)=>[p.user_id,p]));
   const ratingMap=new Map<string,{sum:number,count:number}>();
   for(const r of reviews.data||[]){const v=ratingMap.get(r.reviewee_user_id)||{sum:0,count:0};v.sum+=Number(r.rating||0);v.count++;ratingMap.set(r.reviewee_user_id,v);}
-  const normalizeSkill=(v:string)=>String(v||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase();
+  const normalizeSkill=(v:string)=>String(v||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase();
   const skillsByProvider=new Map<string,any[]>();
   for(const skill of providerSkills.data||[]){const rows=skillsByProvider.get(skill.user_id)||[];rows.push(skill);skillsByProvider.set(skill.user_id,rows);}
   const matches=candidates.filter((o:any)=>profileMap.has(o.provider_user_id)).map((o:any)=>{
