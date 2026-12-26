@@ -156,10 +156,8 @@ async function dispatch(userId:string,action:string,payload:any){
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end)throw new Error("حدد وقت بداية ونهاية صحيحين، على أن تكون النهاية بعد البداية.");
   if(timezone.length>80)throw new Error("المنطقة الزمنية غير صحيحة.");
   try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("اكتب منطقة زمنية صحيحة مثل Africa/Cairo.");}
-  const {count,error:countError}=await s.from("member_availability_windows").select("id",{count:"exact",head:true}).eq("user_id",userId);
-  if(countError)throw countError;if((count||0)>=14)throw new Error("يمكنك إضافة 14 فترة أسبوعية كحد أقصى.");
-  const {data,error}=await s.from("member_availability_windows").insert({user_id:userId,weekday,start_time:start,end_time:end,timezone,is_active:true}).select("id,weekday,start_time,end_time,timezone,is_active").single();
-  if(error){if(error.code==="23P01")throw new Error("الفترة تتداخل مع فترة أخرى في اليوم نفسه.");throw error;}
+  const {data,error}=await s.rpc("save_member_availability",{p_actor_user_id:userId,p_weekday:weekday,p_start_time:start,p_end_time:end,p_timezone:timezone});
+  if(error){if(error.code==="23P01")throw new Error("الفترة تتداخل مع فترة أخرى في اليوم نفسه.");if(error.code==="22023"&&String(error.message||"").includes("Maximum"))throw new Error("يمكنك إضافة 14 فترة أسبوعية كحد أقصى.");throw error;}
   return {success:true,window:data};
  }
  if(action==="delete_availability"){
