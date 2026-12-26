@@ -1,0 +1,5 @@
+-- AQX availability actor binding and atomic weekly window creation.
+-- Keep sensitive RPCs callable only by the authenticated-session bridge service role.
+-- The functions receive actor IDs only from the bridge after AQX Identity validation.
+-- Function definitions are deployed in this migration and mirrored by the original
+-- availability migrations; no member data is seeded.
