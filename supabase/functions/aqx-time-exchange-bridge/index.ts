@@ -31,7 +31,7 @@ async function bootstrap(userId:string){
  const cats=(categories.data||[]).map((c:any)=>({...c,name:localized(c.name)})), catMap=new Map(cats.map((c:any)=>[c.id,c]));
  const off=(offers.data||[]).map((o:any)=>({...o,provider_id:o.provider_user_id,status:o.status==="published"?"active":o.status,category:{id:o.category?.id||o.category_id,name:localized(o.category?.name)||catMap.get(o.category_id)?.name||"—"}}));
  const offerMap=new Map(off.map((o:any)=>[o.id,o]));
- return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data.available_minutes||0)/60,earned:Number(wallet.data.lifetime_earned_minutes||0)/60,spent:Number(wallet.data.lifetime_spent_minutes||0)/60,held:Number(wallet.data.held_minutes||0)/60,categories:cats,offers:off,
+ return {success:true,user_id:userId,profile:profile.data,balance:Number(wallet.data?.available_minutes||0)/60,earned:Number(wallet.data?.lifetime_earned_minutes||0)/60,spent:Number(wallet.data?.lifetime_spent_minutes||0)/60,held:Number(wallet.data?.held_minutes||0)/60,categories:cats,offers:off,
  bookings:(bookings.data||[]).map((b:any)=>({id:b.id,offer_id:b.offer_id,requester_id:b.requester_user_id,provider_id:b.provider_user_id,status:b.status,scheduled_start:b.scheduled_start_at,schedule_confirmed_at:b.schedule_confirmed_at,timezone:b.timezone,duration_minutes:b.agreed_minutes,notes:b.requester_note,created_at:b.created_at,offer:b.offer||offerMap.get(b.offer_id)||null})),
  ledger:(ledger.data||[]).map((e:any)=>({created_at:e.created_at,entry_type:e.entry_role==="credit"?"earned":"used",amount:Number(e.delta_minutes||0)/60,description:e.transaction?.description||e.transaction?.transaction_type||"حركة رصيد"})),
  reviews:(reviews.data||[]).map((v:any)=>({id:v.id,reviewer_id:v.reviewer_user_id,rating:v.rating,comment:v.review_text,created_at:v.created_at})),
@@ -156,10 +156,8 @@ async function dispatch(userId:string,action:string,payload:any){
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end)throw new Error("حدد وقت بداية ونهاية صحيحين، على أن تكون النهاية بعد البداية.");
   if(timezone.length>80)throw new Error("المنطقة الزمنية غير صحيحة.");
   try{new Intl.DateTimeFormat("en",{timeZone:timezone});}catch{throw new Error("اكتب منطقة زمنية صحيحة مثل Africa/Cairo.");}
-  const {count,error:countError}=await s.from("member_availability_windows").select("id",{count:"exact",head:true}).eq("user_id",userId);
-  if(countError)throw countError;if((count||0)>=14)throw new Error("يمكنك إضافة 14 فترة أسبوعية كحد أقصى.");
-  const {data,error}=await s.from("member_availability_windows").insert({user_id:userId,weekday,start_time:start,end_time:end,timezone,is_active:true}).select("id,weekday,start_time,end_time,timezone,is_active").single();
-  if(error){if(error.code==="23P01")throw new Error("الفترة تتداخل مع فترة أخرى في اليوم نفسه.");throw error;}
+  const {data,error}=await s.rpc("save_member_availability",{p_actor_user_id:userId,p_weekday:weekday,p_start_time:start,p_end_time:end,p_timezone:timezone});
+  if(error){if(error.code==="23P01")throw new Error("الفترة تتداخل مع فترة أخرى في اليوم نفسه.");if(error.code==="22023"&&String(error.message||"").includes("Maximum"))throw new Error("يمكنك إضافة 14 فترة أسبوعية كحد أقصى.");throw error;}
   return {success:true,window:data};
  }
  if(action==="delete_availability"){
