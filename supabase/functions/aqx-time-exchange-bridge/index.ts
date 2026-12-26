@@ -113,7 +113,7 @@ async function dispatch(userId:string,action:string,payload:any){
   const title=String(payload.title||"").trim(),description=String(payload.description||"").trim(),categoryId=String(payload.category_id||""),duration=Math.max(5,Math.min(10080,Number(payload.duration_minutes)||60));
   const deliveryMode=["remote","in_person","hybrid"].includes(payload.delivery_mode)?payload.delivery_mode:"remote";
   const country=String(payload.country_code||"").trim().toUpperCase(),city=String(payload.city||"").trim(),timezone=String(payload.timezone||"UTC").trim();
-  const skills=Array.isArray(payload.skills)?[...new Set(payload.skills.map((x:any)=>String(x||"").trim().replace(/\\s+/g," ")).filter((x:string)=>x.length>=2&&x.length<=60))].slice(0,10):[];
+  const skills=Array.isArray(payload.skills)?[...new Set(payload.skills.map((x:any)=>String(x||"").trim().replace(/\s+/g," ")).filter((x:string)=>x.length>=2&&x.length<=60))].slice(0,10):[];
   if(!title||!description||!categoryId)throw new Error("أكمل عنوان الخدمة ووصفها وتصنيفها.");
   if(!skills.length)throw new Error("أضف مهارة واحدة على الأقل مرتبطة بالخدمة.");
   if(country&&!/^[A-Z]{2}$/.test(country))throw new Error("رمز الدولة يجب أن يتكون من حرفين مثل EG.");
